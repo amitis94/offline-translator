@@ -175,13 +175,10 @@ async function verifyAndRefine(
   to: Lang,
   history: { source: string; target: string }[],
 ): Promise<{ text: string; check: number; changed: boolean }> {
+  // 평가 결과 재번역으로 바꾸면 오히려 점수가 떨어져서(여행 문장 양방향 모두) 번역은 그대로 두고 경고 점수만 낸다
+  void history;
   const back = await translateChunk(out, to, from, undefined, [], false, { temperature: 0, fewShot: false });
-  const check = similarity(src, back.text);
-  if (check >= 0.3) return { text: out, check, changed: false };
-  const retry = await translateChunk(src, from, to, undefined, history, false, { temperature: 0, careful: true });
-  const back2 = await translateChunk(retry.text, to, from, undefined, [], false, { temperature: 0, fewShot: false });
-  const check2 = similarity(src, back2.text);
-  return check2 > check ? { text: retry.text, check: check2, changed: true } : { text: out, check, changed: false };
+  return { text: out, check: similarity(src, back.text), changed: false };
 }
 
 /** 목표 언어에 있어서는 안 되는 문자를 모아 돌려준다 (없으면 빈 문자열) */

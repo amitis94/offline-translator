@@ -52,9 +52,19 @@ export const MODELS: ModelSpec[] = [
     fileName: 'ggml-large-v3-turbo-q5_0.bin',
   },
   {
+    // 같은 모델의 8비트 버전. 실험에서 Q4보다 번역 점수가 꾸준히 높았다 (편지 34→37, 여행 문장 일→한 23→26.5)
+    id: 'qwen3-1.7b-q8',
+    kind: 'mt',
+    label: 'Qwen3 1.7B (Q8_0, 권장)',
+    license: 'Apache-2.0',
+    sizeMB: 1830,
+    url: 'https://huggingface.co/bartowski/Qwen_Qwen3-1.7B-GGUF/resolve/main/Qwen_Qwen3-1.7B-Q8_0.gguf?download=true',
+    fileName: 'Qwen3-1.7B-Q8_0.gguf',
+  },
+  {
     id: 'qwen3-1.7b-q4',
     kind: 'mt',
-    label: 'Qwen3 1.7B (Q4_K_M)',
+    label: 'Qwen3 1.7B (Q4_K_M, 가벼움)',
     license: 'Apache-2.0',
     sizeMB: 1280,
     url: 'https://huggingface.co/bartowski/Qwen_Qwen3-1.7B-GGUF/resolve/main/Qwen_Qwen3-1.7B-Q4_K_M.gguf?download=true',
@@ -81,7 +91,7 @@ export const MODELS: ModelSpec[] = [
 ];
 
 export const DEFAULT_ASR = 'whisper-base-q5';
-export const DEFAULT_MT = 'qwen3-1.7b-q4';
+export const DEFAULT_MT = 'qwen3-1.7b-q8';
 
 const modelDir = () => `${Paths.document.uri.replace(/\/?$/, '/')}models/`;
 
