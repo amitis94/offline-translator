@@ -1,0 +1,119 @@
+name: Translation eval (travel test set)
+
+# 앱의 번역 코드(src/translator.ts)를 휴대폰과 같은 모델·프롬프트·샘플링으로 PC(CPU)에서 돌려
+# 여행 상황 테스트셋 300문항을 채점한다. 번역 코드나 테스트셋이 바뀌어 push 되면 자동으로 돈다.
+on:
+  workflow_dispatch:
+    inputs:
+      dirs:
+        description: '번역 방향 (예: ko-ja,ja-ko 또는 ko-ja,ja-ko,ko-en,en-ja)'
+        default: 'ko-ja,ja-ko'
+      limit:
+        description: '수준별 앞에서 N문항만 (0 = 전체)'
+        default: '0'
+      baseline:
+        description: '비교할 이전 평가 실행 번호 (비우면 비교 안 함)'
+        default: ''
+  push:
+    paths:
+      - 'src/translator.ts'
+      - 'src/quality.ts'
+      - 'src/languages.ts'
+      - 'src/models.ts'
+      - 'eval/**'
+      - '.github/workflows/translation-eval.yml'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: translation-eval-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  DIRS: ${{ inputs.dirs || 'ko-ja,ja-ko' }}
+  LIMIT: ${{ inputs.limit || '0' }}
+  SHARDS: '8'
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: 앱 기본 번역 모델 확인
+        id: model
+        run: node eval/model-info.mjs >> "$GITHUB_OUTPUT"
+      - name: 모델 캐시
+        uses: actions/cache@v4
+        with:
+          path: models
+          key: gguf-${{ steps.model.outputs.file }}
+      - name: 모델 받기 (앱과 같은 주소)
+        run: |
+          mkdir -p models
+          [ -s "models/${{ steps.model.outputs.file }}" ] || curl -fL --retry 5 -o "models/${{ steps.model.outputs.file }}" "${{ steps.model.outputs.url }}"
+          sha256sum "models/${{ steps.model.outputs.file }}" | tee models/sha256.txt
+      - name: 하네스 설치·빌드
+        working-directory: eval
+        run: |
+          npm ci --no-audit --no-fund
+          node build.mjs
+      - name: 번역 실행 (shard ${{ matrix.shard }}/${{ env.SHARDS }})
+        env:
+          EVAL_THREADS: '4'
+          EVAL_SEED: '42'
+        run: |
+          node eval/dist/run.cjs --model "models/${{ steps.model.outputs.file }}" \
+            --dirs "$DIRS" --limit "$LIMIT" --shard "${{ matrix.shard }}/$SHARDS" \
+            --out "out/shard-${{ matrix.shard }}.jsonl"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: shard-${{ matrix.shard }}
+          path: out/
+
+  report:
+    needs: run
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: out
+          merge-multiple: true
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install sacrebleu==2.6.0
+      - name: 기준 결과 받기
+        if: inputs.baseline != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release download eval-results -p "summary-${{ inputs.baseline }}.json" -O baseline.json || true
+      - name: 채점
+        run: |
+          python eval/score.py out/*.jsonl --out report \
+            --title "run ${{ github.run_number }} · ${GITHUB_REF_NAME} · ${GITHUB_SHA::7}" \
+            $( [ -f baseline.json ] && echo --baseline baseline.json )
+          cat report/report.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: eval-report
+          path: report/
+      - name: 결과를 eval-results 릴리스에 올리기 (실행마다 파일 이름에 번호)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          n=${{ github.run_number }}
+          cp report/report.md report-$n.md; cp report/summary.json summary-$n.json; cp report/scored.jsonl scored-$n.jsonl
+          gh release view eval-results >/dev/null 2>&1 || gh release create eval-results --prerelease --latest=false \
+            --title "번역 평가 결과" --notes "translation-eval 워크플로가 실행마다 report-<번호>.md, summary-<번호>.json, scored-<번호>.jsonl 을 올립니다."
+          gh release upload eval-results report-$n.md summary-$n.json scored-$n.jsonl --clobber
