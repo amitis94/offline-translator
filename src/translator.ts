@@ -1,7 +1,7 @@
 import { Platform } from 'react-native';
 import { initLlama, type LlamaContext } from 'llama.rn';
 import { LANGS, type Lang } from './languages';
-import { glossaryHints, protectNames, retrieveExamples, similarity } from './quality';
+import { dedupeLines, glossaryHints, protectIdioms, protectNames, restoreEmoji, retrieveExamples, similarity } from './quality';
 
 let ctx: LlamaContext | null = null;
 let loadedPath = '';
@@ -112,7 +112,7 @@ async function translateChunk(
     acc += data.token;
     onPartial?.(clean(acc));
   });
-  let out = clean(res.text || acc);
+  let out = dedupeLines(restoreEmoji(src, clean(res.text || acc)));
 
   // 번역문에 다른 언어 문자가 남아 있으면(예: 한국어 번역에 일본어 한자) 한 번 더 고쳐 쓰게 한다
   const leftover = foreignChars(out, to);
@@ -141,7 +141,12 @@ async function translateChunk(
       },
     );
     const fixed = clean(r2.text || fix);
-    if (fixed && (!foreignChars(fixed, to) || foreignChars(fixed, to).length < leftover.length)) out = fixed;
+    // 모델이 고쳐 달라는 지시문을 그대로 따라 쓰거나 내용을 크게 바꾼 경우는 버린다
+    const leaked = /translation|untranslated|rewrite|hangul|output only/i.test(fixed);
+    const ratio = fixed.length / Math.max(1, out.length);
+    if (fixed && !leaked && ratio > 0.6 && ratio < 1.6 && (!foreignChars(fixed, to) || foreignChars(fixed, to).length < leftover.length))
+      out = fixed;
+    else onPartial?.(out);
   }
 
   return {
@@ -227,7 +232,7 @@ export async function translate(
   // 이모지·기호만 있는 입력은 번역하지 않고 그대로 돌려준다
   if (!LETTER.test(text)) return { text: text.trim(), ms: 0 };
   // 지명·인명은 번역 전에 목표 언어 표기로 바꿔 두어 엉뚱한 지명으로 바뀌지 않게 한다
-  text = protectNames(text, from, to);
+  text = protectIdioms(protectNames(text, from, to), from, to);
 
   // 앞뒤에 붙은 이모지는 떼어 두었다가 번역 뒤에 그대로 다시 붙인다
   const { head, body, tail } = peelEmoji(text.trim());
@@ -261,7 +266,7 @@ export async function translate(
     ctxHistory = [{ source: piece, target: r.text }, ...ctxHistory].slice(0, 2);
     onPartial?.(done);
   }
-  return { text: done.trim(), ms: Date.now() - started };
+  return { text: dedupeLines(done.trim()), ms: Date.now() - started };
 }
 
 // 한·일·영 글자와 숫자 (Hermes 호환을 위해 \p{} 대신 범위로 지정)

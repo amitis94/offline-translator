@@ -64,14 +64,90 @@ const GLOSSARY: Entry[] = [
   { ko: ['병원'], ja: '病院', en: 'hospital' },
 ];
 
+// 일본어 → 한국어/영어 방향 용어집: 작은 모델이 자주 틀리는 생활 어휘·관용 표현
+type JaEntry = { ja: string[]; ko: string; en: string };
+const JA_GLOSSARY: JaEntry[] = [
+  { ja: ['膝', 'ひざ'], ko: '무릎', en: 'knee' },
+  { ja: ['痣', 'あざ'], ko: '멍', en: 'bruise' },
+  { ja: ['紅葉'], ko: '단풍', en: 'autumn leaves' },
+  { ja: ['今年'], ko: '올해', en: 'this year' },
+  { ja: ['来年'], ko: '내년', en: 'next year' },
+  { ja: ['年末'], ko: '연말', en: 'end of the year' },
+  { ja: ['筆写'], ko: '필사 (손으로 베껴 쓰기)', en: 'transcribing by hand' },
+  { ja: ['漢字'], ko: '한자', en: 'kanji' },
+  { ja: ['なんとかなれ'], ko: '어떻게든 되어라', en: 'come what may' },
+  { ja: ['なんとかなる'], ko: '어떻게든 된다', en: 'it will work out' },
+  { ja: ['ホーム'], ko: '승강장 (역에서는) / 홈', en: 'platform (at a station) / home' },
+  { ja: ['ご心配をおかけしました', '心配をかけ'], ko: '걱정을 끼쳐 드렸네요 (내가 상대에게 걱정을 끼침)', en: 'sorry to have worried you' },
+  { ja: ['心配してくださって'], ko: '걱정해 주셔서', en: 'for worrying about me' },
+  { ja: ['理不尽'], ko: '터무니없는 / 부조리한', en: 'unreasonable / senseless' },
+  { ja: ['インフルエンザ'], ko: '독감', en: 'flu' },
+  { ja: ['メガネ', '眼鏡'], ko: '안경', en: 'glasses' },
+  { ja: ['フレーム'], ko: '테 (안경테)', en: 'frame' },
+  { ja: ['不正'], ko: '부정행위', en: 'cheating' },
+  { ja: ['お疲れさま', 'お疲れ様'], ko: '수고 많으셨어요', en: 'good work / thanks for your effort' },
+  { ja: ['器用'], ko: '재주가 좋다 / 손재주', en: 'skillful' },
+  { ja: ['巨匠'], ko: '거장', en: 'maestro' },
+  { ja: ['事件現場'], ko: '사건 현장', en: 'crime scene' },
+  { ja: ['木造建築'], ko: '목조 건축', en: 'wooden architecture' },
+  { ja: ['真っ赤'], ko: '새빨간', en: 'bright red' },
+  { ja: ['移り変わり'], ko: '변화 / 바뀌어 감', en: 'transition' },
+  { ja: ['手強'], ko: '만만치 않다', en: 'tough' },
+  { ja: ['お得'], ko: '이득 / 득', en: 'a good deal' },
+  { ja: ['半ば'], ko: '중순 / 중간', en: 'middle' },
+  { ja: ['欲張'], ko: '욕심부리다', en: 'be greedy' },
+  { ja: ['平穏'], ko: '평온', en: 'peaceful' },
+  { ja: ['慌ただし'], ko: '분주하다', en: 'busy / hectic' },
+  { ja: ['気を配'], ko: '주의를 기울이다 / 살피다', en: 'pay attention' },
+  { ja: ['落ち着かない'], ko: '뒤숭숭한 / 진정되지 않은', en: 'unsettled' },
+  { ja: ['資格試験'], ko: '자격증 시험', en: 'certification exam' },
+  { ja: ['受験'], ko: '시험 응시', en: 'taking an exam' },
+  { ja: ['年間集計'], ko: '연간 결산', en: 'yearly recap' },
+  { ja: ['電車'], ko: '전철', en: 'train' },
+  { ja: ['エアコン'], ko: '에어컨', en: 'air conditioner' },
+  { ja: ['（笑）', '(笑)'], ko: '(웃음)', en: '(lol)' },
+];
+
 export function glossaryHints(text: string, from: Lang, to: Lang): string {
-  if (from !== 'ko' || to === 'ko') return '';
-  const hits = GLOSSARY.filter((g) => g.ko.some((k) => text.includes(k))).slice(0, 8);
-  if (!hits.length) return '';
-  return (
-    '\n\nGlossary for words in this text (use the meaning that fits the context):\n' +
-    hits.map((g) => `- ${g.ko[0]} = ${to === 'ja' ? g.ja : g.en}`).join('\n')
-  );
+  if (from === to) return '';
+  let lines: string[] = [];
+  if (from === 'ko') {
+    lines = GLOSSARY.filter((g) => g.ko.some((k) => text.includes(k)))
+      .slice(0, 8)
+      .map((g) => `- ${g.ko[0]} = ${to === 'ja' ? g.ja : g.en}`);
+  } else if (from === 'ja') {
+    lines = JA_GLOSSARY.filter((g) => g.ja.some((k) => text.includes(k)))
+      .slice(0, 10)
+      .map((g) => `- ${g.ja[0]} = ${to === 'ko' ? g.ko : g.en}`);
+  }
+  if (!lines.length) return '';
+  return '\n\nGlossary for words in this text (use the meaning that fits the context):\n' + lines.join('\n');
+}
+
+// 이모지 (서로게이트 쌍 + 기호 영역, 뒤따르는 변형 선택자·ZWJ 연결 포함)
+const EMOJI_RE = /(?:[\uD800-\uDBFF][\uDC00-\uDFFF]|[\u2600-\u27BF\u2B00-\u2BFF\u2190-\u21FF\u2300-\u23FF])(?:\uFE0F|\u200D(?:[\uD800-\uDBFF][\uDC00-\uDFFF]|[\u2600-\u27BF]))*/g;
+
+/** 모델이 이모지를 바꿔 쓴 경우(🐈→🐱) 원문의 이모지로 순서대로 되돌린다 */
+export function restoreEmoji(src: string, out: string): string {
+  const a = src.match(EMOJI_RE) ?? [];
+  const b = out.match(EMOJI_RE) ?? [];
+  if (!a.length || a.length !== b.length) return out;
+  let i = 0;
+  return out.replace(EMOJI_RE, () => a[i++]);
+}
+
+/** 원문에 없는데 번역에서 같은 줄이 연달아 반복되면 하나로 줄인다 */
+export function dedupeLines(out: string): string {
+  const lines = out.split('\n');
+  return lines.filter((l, i) => !(i > 0 && l.trim() && l.trim() === lines[i - 1].trim())).join('\n');
+}
+
+/** 일본어의 （笑）, 한국어의 (웃음) 같은 관용 표기를 번역 전에 목표 언어 표기로 바꿔 둔다 */
+export function protectIdioms(text: string, from: Lang, to: Lang): string {
+  if (from === 'ja' && to === 'ko') return text.replace(/[（(]笑[）)]/g, '(웃음)');
+  if (from === 'ja' && to === 'en') return text.replace(/[（(]笑[）)]/g, '(lol)');
+  if (from === 'ko' && to === 'ja') return text.replace(/\(웃음\)/g, '（笑）');
+  return text;
 }
 
 // 일상 대화 정답 예문 (한·일·영). 입력과 비슷한 것을 골라 few-shot 예시로 쓴다.
