@@ -9,7 +9,7 @@
 | 항목 | 앱 (Android) | 평가 |
 |---|---|---|
 | 모델 | `src/models.ts` 의 `DEFAULT_MT` (지금 Qwen3 1.7B Q4_K_M, bartowski) | 같은 주소에서 받은 같은 파일 (sha256 기록) |
-| 추론 엔진 | llama.rn 0.13.0 (llama.cpp b13151) | @fugood/llama.node 1.8.0 — llama.rn과 같은 네이티브 코드, 같은 llama.cpp b13151 |
+| 추론 엔진 | llama.rn 0.13.0 (llama.cpp b13151), ARM NEON | llama.node 1.8.0 소스(= llama.rn 0.13.0 + llama.cpp b13151)를 AVX2로 빌드 (`build-engine.sh`). npm의 linux-x64 바이너리는 CPU 가속 없이 빌드돼 있어(3.7 토큰/초) 쓰지 않음 |
 | 프롬프트·용어집·예문·지명/용어 치환·문자 문법 제한·역번역 검증·재번역 | `src/translator.ts` | 같은 파일을 그대로 묶어서 실행 (`react-native`, `llama.rn` import만 대체) |
 | n_ctx / n_batch / 샘플링 (temperature, top_k, top_p, repeat penalty, stop) | 앱 값 | 앱 값 그대로 |
 | 스레드 | 6 | 평가 기기 코어 수 (4). 결과 품질에는 영향 없음 |
@@ -33,6 +33,7 @@
 
 ```bash
 cd eval && npm ci && node build.mjs && cd ..
+eval/build-engine.sh eval/engine/index.node && eval/use-engine.sh   # Linux x64: 가속 켠 엔진 빌드 (약 4분, 한 번만)
 # 모델: src/models.ts 의 주소에서 받은 gguf
 node eval/dist/run.cjs --model Qwen3-1.7B-Q4_K_M.gguf --out out/run.jsonl            # 전체 (한→일, 일→한)
 node eval/dist/run.cjs --model ... --levels 1 --limit 10 --out out/quick.jsonl           # 초급 10문항만
@@ -40,7 +41,7 @@ node eval/dist/run.cjs --model ... --dirs ko-ja,ja-ko,ko-en,en-ja --out out/all.
 pip install sacrebleu && python eval/score.py out/run.jsonl --out out/report [--baseline 이전/summary.json]
 ```
 
-Windows에서도 `@fugood/llama.node` 가 win32-x64 바이너리를 받아 같은 방식으로 돈다.
+Windows·macOS는 `npm ci` 로 받은 바이너리를 그대로 써도 되지만, 느리면 같은 방식으로 소스 빌드한다.
 
 ## 점수 읽는 법
 

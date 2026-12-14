@@ -36,7 +36,26 @@ env:
   SHARDS: '8'
 
 jobs:
+  engine:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: 엔진 캐시
+        id: cache
+        uses: actions/cache@v4
+        with:
+          path: eval/engine
+          key: llama-node-1.8.0-avx2-${{ hashFiles('eval/build-engine.sh') }}
+      - name: 엔진 빌드 (llama.node 1.8.0 = llama.rn 0.13.0, AVX2)
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: eval/build-engine.sh eval/engine/index.node
+      - uses: actions/upload-artifact@v4
+        with:
+          name: engine
+          path: eval/engine/index.node
+
   run:
+    needs: engine
     runs-on: ubuntu-latest
     timeout-minutes: 120
     strategy:
@@ -61,12 +80,17 @@ jobs:
           mkdir -p models
           [ -s "models/${{ steps.model.outputs.file }}" ] || curl -fL --retry 5 -o "models/${{ steps.model.outputs.file }}" "${{ steps.model.outputs.url }}"
           sha256sum "models/${{ steps.model.outputs.file }}" | tee models/sha256.txt
+      - uses: actions/download-artifact@v4
+        with:
+          name: engine
+          path: eval/engine
       - name: 하네스 설치·빌드
-        working-directory: eval
         run: |
-          npm ci --no-audit --no-fund
-          node build.mjs
+          (cd eval && npm ci --no-audit --no-fund && node build.mjs)
+          eval/use-engine.sh eval/engine/index.node
       - name: 번역 실행 (shard ${{ matrix.shard }}/${{ env.SHARDS }})
+        # 시간이 넘쳐도 그때까지의 결과는 올리도록 단계에만 시간 제한을 둔다
+        timeout-minutes: 100
         env:
           EVAL_THREADS: '4'
           EVAL_SEED: '42'
@@ -75,6 +99,7 @@ jobs:
             --dirs "$DIRS" --limit "$LIMIT" --shard "${{ matrix.shard }}/$SHARDS" \
             --out "out/shard-${{ matrix.shard }}.jsonl"
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: shard-${{ matrix.shard }}
           path: out/
