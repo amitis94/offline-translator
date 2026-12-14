@@ -29,8 +29,8 @@ export const MODELS: ModelSpec[] = [
     kind: 'mt',
     label: 'Qwen3 1.7B (Q4_K_M)',
     license: 'Apache-2.0',
-    sizeMB: 1110,
-    url: 'https://huggingface.co/unsloth/Qwen3-1.7B-GGUF/resolve/main/Qwen3-1.7B-Q4_K_M.gguf',
+    sizeMB: 1280,
+    url: 'https://huggingface.co/bartowski/Qwen_Qwen3-1.7B-GGUF/resolve/main/Qwen_Qwen3-1.7B-Q4_K_M.gguf?download=true',
     fileName: 'Qwen3-1.7B-Q4_K_M.gguf',
   },
   {
@@ -39,7 +39,7 @@ export const MODELS: ModelSpec[] = [
     label: 'Gemma 3 1B (Q4_K_M, 저사양용)',
     license: 'Gemma Terms of Use',
     sizeMB: 806,
-    url: 'https://huggingface.co/unsloth/gemma-3-1b-it-GGUF/resolve/main/gemma-3-1b-it-Q4_K_M.gguf',
+    url: 'https://huggingface.co/bartowski/google_gemma-3-1b-it-GGUF/resolve/main/google_gemma-3-1b-it-Q4_K_M.gguf?download=true',
     fileName: 'gemma-3-1b-it-Q4_K_M.gguf',
   },
 ];
@@ -54,7 +54,7 @@ export const modelUri = (m: ModelSpec) => modelDir() + m.fileName;
 export async function isDownloaded(m: ModelSpec): Promise<boolean> {
   const info = await Legacy.getInfoAsync(modelUri(m));
   // 중간에 끊긴 파일을 걸러내기 위해 예상 크기의 90% 이상인지 확인
-  return info.exists && !info.isDirectory && (info.size ?? 0) > m.sizeMB * 1024 * 1024 * 0.9;
+  return info.exists && !info.isDirectory && (info.size ?? 0) > m.sizeMB * 1000 * 1000 * 0.85;
 }
 
 export async function downloadModel(
@@ -68,8 +68,17 @@ export async function downloadModel(
       onProgress(p.totalBytesWritten / p.totalBytesExpectedToWrite);
     }
   });
-  const res = await task.downloadAsync();
-  if (!res || res.status >= 400) throw new Error(`다운로드 실패 (HTTP ${res?.status})`);
+  let res;
+  try {
+    res = await task.downloadAsync();
+  } catch (e: any) {
+    await Legacy.deleteAsync(tmp, { idempotent: true }).catch(() => {});
+    throw new Error(`${m.label} 다운로드 오류: ${e?.message ?? e}`);
+  }
+  if (!res || res.status >= 400) {
+    await Legacy.deleteAsync(tmp, { idempotent: true }).catch(() => {});
+    throw new Error(`${m.label} 다운로드 실패 (HTTP ${res?.status}) ${m.url}`);
+  }
   await Legacy.deleteAsync(modelUri(m), { idempotent: true });
   await Legacy.moveAsync({ from: tmp, to: modelUri(m) });
   return modelUri(m);
