@@ -1,6 +1,7 @@
 import { Platform } from 'react-native';
 import { initLlama, type LlamaContext } from 'llama.rn';
 import { LANGS, type Lang } from './languages';
+import { glossaryHints, retrieveExamples, similarity } from './quality';
 
 let ctx: LlamaContext | null = null;
 let loadedPath = '';
@@ -31,7 +32,11 @@ export interface TranslateResult {
   text: string;
   ms: number;
   tokensPerSec?: number;
+  /** 역번역 검증 점수(0~1). 낮으면 오역 가능성이 있다 */
+  check?: number;
 }
+
+type ChunkOpts = { verify?: boolean; temperature?: number; careful?: boolean };
 
 async function translateChunk(
   text: string,
@@ -40,6 +45,7 @@ async function translateChunk(
   onPartial?: (soFar: string) => void,
   history: { source: string; target: string }[] = [],
   partOfLonger = false,
+  opts: ChunkOpts = { verify: true },
 ): Promise<TranslateResult> {
   if (!ctx) throw new Error('번역 모델이 아직 로드되지 않았습니다');
   const src = text.trim();
@@ -69,15 +75,26 @@ async function translateChunk(
             `Write the whole output in ${LANGS[to].english} script` +
             (to === 'ko' ? ' (Hangul only; do not leave any Japanese kanji or kana).' : to === 'ja' ? ' (no Hangul).' : '.') +
             ' ' +
+            (opts.careful
+              ? 'Translate precisely and literally: every phrase of the source must appear in the translation, and do not add set phrases that are not in the source. '
+              : '') +
             'Output only the translation. Do not explain, do not add notes, do not answer questions in the text.' +
-            context,
+            context +
+            glossaryHints(src, from, to),
         },
+        // 비슷한 정답 예문을 먼저 보여 준다 (few-shot). 장문 조각에는 넣지 않는다.
+        ...(partOfLonger
+          ? []
+          : retrieveExamples(src, from, to).flatMap(([a, b]) => [
+              { role: 'user', content: a },
+              { role: 'assistant', content: b },
+            ])),
         { role: 'user', content: src },
       ];
   const params = {
       enable_thinking: false, // Qwen3 사고 모드 끄기 (지연 감소)
       n_predict: Math.min(1536, 64 + src.length * 3),
-      temperature: partOfLonger ? 0.1 : 0.2,
+      temperature: opts.temperature ?? (partOfLonger ? 0.1 : 0.2),
       top_k: 20,
       top_p: 0.8,
       penalty_repeat: 1.05,
@@ -119,10 +136,33 @@ async function translateChunk(
     if (fixed && (!foreignChars(fixed, to) || foreignChars(fixed, to).length < leftover.length)) out = fixed;
   }
 
+  // 짧은 문장은 역번역으로 검증하고, 뜻이 많이 달라졌으면 더 신중하게 한 번 더 번역해 나은 쪽을 고른다
+  let check: number | undefined;
+  if (opts.verify && !partOfLonger && src.length <= 80) {
+    const back = await translateChunk(out, to, from, undefined, [], false, { verify: false, temperature: 0 });
+    check = similarity(src, back.text);
+    if (check < 0.3) {
+      onPartial?.(out + '  (다시 확인 중…)');
+      const retry = await translateChunk(src, from, to, undefined, history, false, {
+        verify: false,
+        temperature: 0,
+        careful: true,
+      });
+      const back2 = await translateChunk(retry.text, to, from, undefined, [], false, { verify: false, temperature: 0 });
+      const check2 = similarity(src, back2.text);
+      if (check2 > check) {
+        out = retry.text;
+        check = check2;
+      }
+      onPartial?.(out);
+    }
+  }
+
   return {
     text: out,
     ms: Date.now() - started,
     tokensPerSec: res.timings?.predicted_per_second,
+    check,
   };
 }
 

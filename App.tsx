@@ -32,6 +32,7 @@ type Entry = {
   target: string;
   asrMs?: number;
   mtMs?: number;
+  check?: number;
   pending?: boolean;
 };
 
@@ -189,7 +190,7 @@ function Main() {
       setEntries((es) => es.map((e) => (e.id === id ? { ...e, ...patch } : e)));
     try {
       const r = await translate(source, from, to, (t) => update({ target: t }), history);
-      update({ target: r.text, mtMs: r.ms, pending: false });
+      update({ target: r.text, mtMs: r.ms, check: r.check, pending: false });
       if (autoSpeak && r.text) speak(r.text, to).then((msg) => msg && setError(msg));
     } catch (e: any) {
       update({ target: `⚠️ ${e?.message ?? e}`, pending: false });
@@ -464,6 +465,7 @@ function Main() {
               <Text style={[s.meta, { flex: 1 }]}>
                 {item.asrMs !== undefined ? `인식 ${(item.asrMs / 1000).toFixed(1)}s · ` : ''}
                 {item.mtMs !== undefined ? `번역 ${(item.mtMs / 1000).toFixed(1)}s` : item.pending ? '번역 중' : ''}
+                {item.check !== undefined && item.check < 0.15 ? '  ⚠️ 뜻이 다를 수 있음' : ''}
               </Text>
               {!item.pending && (
                 <>

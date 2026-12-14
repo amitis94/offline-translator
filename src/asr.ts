@@ -46,6 +46,13 @@ function setupDeviceListeners() {
     onLive?.((finalText + ' ' + interimText).trim());
   });
   SR.addListener('error', (e: any) => {
+    // 멈출 때 Android가 보내는 client/aborted 오류는 이미 받은 글자가 있으면 무시한다
+    const benign = ['client', 'aborted', 'no-speech', 'speech-timeout'];
+    if (benign.includes(e.error)) {
+      if (!(finalText || interimText) && e.error !== 'aborted') deviceError = '말소리를 알아듣지 못했습니다. 다시 말해 주세요.';
+      ended?.();
+      return;
+    }
     deviceError = e.error === 'language-not-supported' || e.error === 'not-allowed' || e.error === 'service-not-allowed'
       ? `기기에 이 언어의 오프라인 음성 인식 데이터가 없습니다 (${e.error}). 모델 화면에서 '오프라인 음성 데이터 받기'를 눌러 주세요.`
       : e.error === 'no-speech'
