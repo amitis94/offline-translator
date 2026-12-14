@@ -3,6 +3,11 @@
 인터넷 없이 휴대폰 안에서만 음성/텍스트를 번역하는 데모 앱입니다.
 처음 실행할 때 모델을 한 번 내려받고, 이후에는 비행기 모드에서도 동작합니다.
 
+## 📱 Android 테스트 APK 받기
+**[최신 APK 다운로드](https://github.com/amitis94/offline-translator/releases/latest/download/offline-translator.apk)**
+
+폰의 크롬이나 삼성 인터넷에서 github.com에 로그인한 상태로 위 링크를 누르면 바로 받아집니다(비공개 저장소라 GitHub 앱에서는 안 열립니다). 받은 파일을 열고 "출처를 알 수 없는 앱 설치"를 허용하면 설치됩니다. 지난 빌드는 [Releases](https://github.com/amitis94/offline-translator/releases)에 있습니다.
+
 ## 구성
 | 기능 | 사용 기술 | 모델 (라이선스) |
 |---|---|---|
