@@ -16,6 +16,15 @@ export interface ModelSpec {
 // 모든 모델은 첫 실행 시 한 번만 내려받고, 이후에는 완전히 오프라인으로 동작한다.
 export const MODELS: ModelSpec[] = [
   {
+    id: 'device-asr',
+    kind: 'asr',
+    label: '기기 내장 음성 인식 (빠름, 말하는 동안 글자 표시)',
+    license: '기기 제공 (Google/Samsung 온디바이스)',
+    sizeMB: 0,
+    url: '',
+    fileName: '',
+  },
+  {
     id: 'whisper-base-q5',
     kind: 'asr',
     label: 'Whisper base (다국어, q5_1)',
@@ -79,6 +88,7 @@ const modelDir = () => `${Paths.document.uri.replace(/\/?$/, '/')}models/`;
 export const modelUri = (m: ModelSpec) => modelDir() + m.fileName;
 
 export async function isDownloaded(m: ModelSpec): Promise<boolean> {
+  if (!m.url) return true; // 기기 내장 기능은 받을 파일이 없다
   const info = await Legacy.getInfoAsync(modelUri(m));
   // 다운로드는 .part 파일로 받은 뒤 완료 시에만 옮기므로, 최종 파일이 있으면 완전한 파일이다
   return info.exists && !info.isDirectory && (info.size ?? 0) > 1_000_000;

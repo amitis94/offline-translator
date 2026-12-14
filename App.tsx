@@ -22,7 +22,7 @@ import { RubyText } from './src/RubyText';
 import { DEFAULT_ASR, DEFAULT_MT, MODELS, downloadModel, isDownloaded, loadSettings, modelUri, saveSettings, type ModelSpec } from './src/models';
 import { LANGS, LANG_ORDER, type Lang } from './src/languages';
 import { loadTranslator, translate, unloadTranslator } from './src/translator';
-import { ensureMicPermission, loadAsr, startRecording, stopAndTranscribe } from './src/asr';
+import { downloadDeviceLanguage, ensureMicPermission, loadAsr, setAsrEngine, startRecording, stopAndTranscribe } from './src/asr';
 
 type Entry = {
   id: string;
@@ -65,6 +65,7 @@ function Main() {
   const [recFor, setRecFor] = useState<Lang | null>(null);
   const [autoSpeak, setAutoSpeak] = useState(true);
   const [status, setStatus] = useState('');
+  const [liveText, setLiveText] = useState('');
   const [furigana, setFurigana] = useState(true);
   const [dictReady, setDictReady] = useState(false);
   const [dictProgress, setDictProgress] = useState<number | null>(null);
@@ -74,7 +75,7 @@ function Main() {
 
   const asrModel = MODELS.find((m) => m.id === asrId) ?? MODELS.find((m) => m.id === DEFAULT_ASR)!;
   const mtModel = MODELS.find((m) => m.id === mtId)!;
-  const needed = [asrModel, mtModel];
+  const needed = [asrModel, mtModel].filter((m) => m.url);
 
   const refresh = useCallback(async () => {
     const h: Record<string, boolean> = {};
@@ -87,7 +88,12 @@ function Main() {
     setPhase('loading');
     setError('');
     try {
-      await loadAsr(modelUri(asrModel));
+      if (asrModel.url) {
+        setAsrEngine('whisper');
+        await loadAsr(modelUri(asrModel));
+      } else {
+        setAsrEngine('device');
+      }
       setLoadedAsrId(asrModel.id);
       await loadTranslator(modelUri(mtModel));
       setLoadedMtId(mtModel.id);
@@ -241,7 +247,8 @@ function Main() {
     }
     stopSpeaking();
     try {
-      await startRecording();
+      setLiveText('');
+      await startRecording(speaker, setLiveText);
       setRecFor(speaker);
     } catch (e: any) {
       setError(`녹음을 시작하지 못했습니다: ${e?.message ?? e}`);
@@ -288,10 +295,39 @@ function Main() {
               {m.label}
             </Text>
             <Text style={s.meta}>
-              약 {m.sizeMB}MB · {m.license} {have[m.id] ? '· 받음 ✓' : ''}
+              {m.url ? `약 ${m.sizeMB}MB · ${m.license} ${have[m.id] ? '· 받음 ✓' : ''}` : m.license}
             </Text>
           </Pressable>
         ))}
+
+        {asrId === 'device-asr' && (
+          <View style={[s.row, { marginHorizontal: 20, flexWrap: 'wrap' }]}>
+            <Text style={[s.meta, { width: '100%', marginBottom: 6 }]}>
+              인터넷 없이 쓰려면 기기에 언어별 음성 데이터가 있어야 합니다. 처음 한 번 와이파이에서 받아 주세요.
+            </Text>
+            {LANG_ORDER.map((l) => (
+              <Pressable
+                key={l}
+                style={[s.smallBtn, { marginLeft: 0, marginRight: 8 }]}
+                onPress={async () => {
+                  try {
+                    const r = await downloadDeviceLanguage(l);
+                    setError(
+                      r.status === 'download_success'
+                        ? `${LANGS[l].label} 음성 데이터 준비 완료`
+                        : r.status === 'download_scheduled'
+                          ? `${LANGS[l].label} 음성 데이터를 내려받는 중입니다 (와이파이 필요)`
+                          : `${LANGS[l].label} 다운로드 창을 열었습니다`,
+                    );
+                  } catch (e: any) {
+                    setError(`${LANGS[l].label} 음성 데이터 받기 실패: ${e?.message ?? e}`);
+                  }
+                }}>
+                <Text style={s.smallBtnText}>{LANGS[l].label} 받기</Text>
+              </Pressable>
+            ))}
+          </View>
+        )}
 
         <Text style={s.section}>번역 모델</Text>
         {MODELS.filter((m) => m.kind === 'mt').map((m) => (
@@ -477,7 +513,7 @@ function Main() {
         {(busy || recFor) && (
           <View style={[s.row, { justifyContent: 'center', paddingBottom: 6 }]}>
             {!recFor && <ActivityIndicator style={{ marginRight: 6 }} />}
-            <Text style={s.meta}>{recFor ? `${LANGS[recFor].label}로 말씀하세요… 끝나면 버튼을 다시 누르세요` : status}</Text>
+            <Text style={s.meta}>{recFor ? liveText || `${LANGS[recFor].label}로 말씀하세요… 끝나면 버튼을 다시 누르세요` : status}</Text>
           </View>
         )}
       </KeyboardAvoidingView>

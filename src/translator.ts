@@ -55,9 +55,7 @@ async function translateChunk(
 
   const started = Date.now();
   let acc = '';
-  const res = await ctx.completion(
-    {
-      messages: [
+  const messages = [
         {
           role: 'system',
           content:
@@ -66,12 +64,17 @@ async function translateChunk(
             (partOfLonger
               ? 'The text is one part of a longer letter or message. Translate only this part, keeping names, tone and politeness level consistent with the previous parts. '
               : 'This is a spoken, face-to-face conversation between friends: keep the tone natural and conversational. ') +
-            'Keep emojis, emoticons, numbers, URLs and names exactly as they are; never describe or translate an emoji into words. ' +
+            'Keep emojis, emoticons, numbers and URLs exactly as they are; never describe or translate an emoji into words. ' +
+            'Translate names of people and places faithfully (e.g. 교토 = 京都 = Kyoto, 도쿄 = 東京 = Tokyo); never replace them with a different place or person. ' +
+            `Write the whole output in ${LANGS[to].english} script` +
+            (to === 'ko' ? ' (Hangul only; do not leave any Japanese kanji or kana).' : to === 'ja' ? ' (no Hangul).' : '.') +
+            ' ' +
             'Output only the translation. Do not explain, do not add notes, do not answer questions in the text.' +
             context,
         },
         { role: 'user', content: src },
-      ],
+      ];
+  const params = {
       enable_thinking: false, // Qwen3 사고 모드 끄기 (지연 감소)
       n_predict: Math.min(1536, 64 + src.length * 3),
       temperature: partOfLonger ? 0.1 : 0.2,
@@ -79,24 +82,66 @@ async function translateChunk(
       top_p: 0.8,
       penalty_repeat: 1.05,
       stop: ['<|im_end|>', '<end_of_turn>', '<turn|>', '<|endoftext|>', '</s>'],
-    },
-    (data) => {
-      acc += data.token;
-      onPartial?.(clean(acc));
-    },
-  );
+  };
+  const res = await ctx.completion({ ...params, messages }, (data) => {
+    acc += data.token;
+    onPartial?.(clean(acc));
+  });
+  let out = clean(res.text || acc);
+
+  // 번역문에 다른 언어 문자가 남아 있으면(예: 한국어 번역에 일본어 한자) 한 번 더 고쳐 쓰게 한다
+  const leftover = foreignChars(out, to);
+  if (leftover) {
+    let fix = '';
+    const r2 = await ctx.completion(
+      {
+        ...params,
+        temperature: 0,
+        messages: [
+          ...messages,
+          { role: 'assistant', content: out },
+          {
+            role: 'user',
+            content:
+              `Your translation still contains untranslated characters: ${leftover}. ` +
+              `Rewrite the full translation entirely in ${LANGS[to].english}` +
+              (to === 'ko' ? ' using Hangul only (translate every kanji word into Korean).' : '.') +
+              ' Output only the corrected translation.',
+          },
+        ],
+      },
+      (data) => {
+        fix += data.token;
+        onPartial?.(clean(fix));
+      },
+    );
+    const fixed = clean(r2.text || fix);
+    if (fixed && (!foreignChars(fixed, to) || foreignChars(fixed, to).length < leftover.length)) out = fixed;
+  }
+
   return {
-    text: clean(res.text || acc),
+    text: out,
     ms: Date.now() - started,
     tokensPerSec: res.timings?.predicted_per_second,
   };
+}
+
+/** 목표 언어에 있어서는 안 되는 문자를 모아 돌려준다 (없으면 빈 문자열) */
+function foreignChars(text: string, to: Lang): string {
+  const re =
+    to === 'ko'
+      ? /[\u3040-\u30FF\u3400-\u9FFF]+/g // 가나·한자
+      : to === 'ja'
+        ? /[\uAC00-\uD7AF\u1100-\u11FF\u3130-\u318F]+/g // 한글
+        : /[\u3040-\u30FF\u3400-\u9FFF\uAC00-\uD7AF]+/g;
+  return Array.from(new Set(text.match(re) ?? [])).join(', ');
 }
 
 function clean(s: string) {
   return s.replace(/<think>[\s\S]*?<\/think>/g, '').replace(/<think>[\s\S]*$/, '').trim();
 }
 
-const MAX_CHUNK = 180; // 글자 수 기준 한 번에 번역할 최대 길이
+const MAX_CHUNK = 400; // 글자 수 기준 한 번에 번역할 최대 길이
 
 /** 긴 글을 문단 → 문장 단위로 잘라 MAX_CHUNK 이하 조각으로 만든다. 줄바꿈은 보존한다. */
 export function splitForTranslation(text: string): { piece: string; sep: string }[] {
