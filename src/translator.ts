@@ -1,14 +1,9 @@
 import { Platform } from 'react-native';
 import { initLlama, type LlamaContext } from 'llama.rn';
 import { LANGS, type Lang } from './languages';
-import { dedupeLines, glossaryHints, protectIdioms, protectNames, restoreEmoji, retrieveExamples, similarity } from './quality';
+import { dedupeLines, glossaryHints, protectIdioms, protectNames, protectTerms, restoreEmoji, retrieveExamples, similarity } from './quality';
 
 let ctx: LlamaContext | null = null;
-// 정밀 모드: 같은 모델이 번역 전에 짧게 생각(추론)하게 한다. 느리지만 뉘앙스·주어 방향을 더 잘 잡는다.
-let precise = false;
-export const setPreciseMode = (on: boolean) => {
-  precise = on;
-};
 let loadedPath = '';
 
 export async function loadTranslator(modelPath: string) {
@@ -108,25 +103,24 @@ async function translateChunk(
             ])),
         { role: 'user', content: src },
       ];
-  const think = precise;
+  const grammar = scriptGrammar(src, to);
   const params = {
-      enable_thinking: think, // 기본은 사고 모드 끄기 (지연 감소), 정밀 모드에서만 켠다
-      ...(think ? { thinking_budget_tokens: 320, reasoning_format: 'deepseek' as const } : {}),
-      // 출력 문자를 목표 언어 문자로 제한한다 (한국어 번역에 한자·가나가 남지 않게, 일본어 번역에 한글이 섞이지 않게)
-      ...(!think && SCRIPT_GRAMMAR[to] ? { grammar: SCRIPT_GRAMMAR[to] } : {}),
-      n_predict: Math.min(1536, 64 + src.length * 3) + (think ? 360 : 0),
+      enable_thinking: false, // 사고 모드는 느리고 장문에서 오히려 줄을 겹치게 해서 쓰지 않는다
+      // 출력 문자를 목표 언어 문자로 제한한다 (한국어 번역에 한자·가나가 남지 않게, 일본어 번역에 한글이 섞이지 않게,
+      // 원문에 로마자가 없으면 번역에도 영어 단어가 끼지 않게)
+      ...(grammar ? { grammar } : {}),
+      n_predict: Math.min(1536, 64 + src.length * 3),
       temperature: opts.temperature ?? (partOfLonger ? 0.1 : 0.2),
       top_k: 20,
       top_p: 0.8,
       penalty_repeat: 1.05,
       stop: ['<|im_end|>', '<end_of_turn>', '<turn|>', '<|endoftext|>', '</s>'],
   };
-  if (think) onPartial?.('생각하는 중…');
   const res = await ctx.completion({ ...params, messages }, (data) => {
     acc += data.token;
-    if (!think) onPartial?.(clean(acc));
+    onPartial?.(clean(acc));
   });
-  let out = dedupeLines(restoreEmoji(src, clean((think ? res.content : res.text) || res.text || acc)));
+  let out = dedupeLines(restoreEmoji(src, clean(res.text || acc)));
 
   // 번역문에 다른 언어 문자가 남아 있으면(예: 한국어 번역에 일본어 한자) 한 번 더 고쳐 쓰게 한다
   const leftover = foreignChars(out, to);
@@ -135,7 +129,6 @@ async function translateChunk(
     const r2 = await ctx.completion(
       {
         ...params,
-        enable_thinking: false,
         temperature: 0,
         messages: [
           ...messages,
@@ -274,7 +267,7 @@ export async function translate(
   // 이모지·기호만 있는 입력은 번역하지 않고 그대로 돌려준다
   if (!LETTER.test(text)) return { text: text.trim(), ms: 0 };
   // 지명·인명은 번역 전에 목표 언어 표기로 바꿔 두어 엉뚱한 지명으로 바뀌지 않게 한다
-  text = protectIdioms(protectNames(text, from, to), from, to);
+  text = protectIdioms(protectTerms(protectNames(text, from, to), from, to), from, to);
 
   // 앞뒤에 붙은 이모지는 떼어 두었다가 번역 뒤에 그대로 다시 붙인다
   const { head, body, tail } = peelEmoji(text.trim());
@@ -302,9 +295,14 @@ export async function translate(
   let done = '';
   let ctxHistory: { source: string; target: string }[] = [];
   for (const { piece, sep, para } of chunks) {
-    const r = await translateChunk(piece, from, to, (t) => onPartial?.(done + t), ctxHistory, true, {
+    let r = await translateChunk(piece, from, to, (t) => onPartial?.(done + t), ctxHistory, true, {
       paragraph: para !== piece ? para : undefined,
     });
+    // 문단 문맥을 보고 앞 줄을 다시 번역해 버린 경우(앞 줄 번역과 거의 같음): 이 줄만 문맥 없이 다시 번역한다
+    const prev = ctxHistory[0];
+    if (prev && similarity(r.text, prev.target) >= 0.7 && similarity(piece, prev.source) < 0.5) {
+      r = await translateChunk(piece, from, to, (t) => onPartial?.(done + t), [], true, { temperature: 0 });
+    }
     done += r.text + (to === 'ja' && sep === ' ' ? '' : sep);
     // 바로 앞 두 조각을 문맥으로 넘겨 이어지는 글의 말투·지시어·이름을 맞춘다 (최신이 앞)
     ctxHistory = [{ source: piece, target: r.text }, ...ctxHistory].slice(0, 2);
@@ -340,10 +338,17 @@ function peelEmoji(text: string) {
 }
 
 // 목표 언어별 허용 문자 문법 (GBNF). 한국어: 가나·한자 금지, 일본어: 한글 금지.
-const SCRIPT_GRAMMAR: Partial<Record<Lang, string>> = {
-  ko: 'root ::= [^\\u3040-\\u30FF\\u3400-\\u9FFF\\uF900-\\uFAFF]*',
-  ja: 'root ::= [^\\uAC00-\\uD7AF\\u1100-\\u11FF\\u3130-\\u318F]*',
+// 원문에 로마자가 없으면 로마자도 금지한다 (작은 모델이 "한자 wall"처럼 영어를 섞는 것을 막는다).
+const BANNED: Partial<Record<Lang, string>> = {
+  ko: '\\u3040-\\u30FF\\u3400-\\u9FFF\\uF900-\\uFAFF',
+  ja: '\\uAC00-\\uD7AF\\u1100-\\u11FF\\u3130-\\u318F',
 };
+function scriptGrammar(src: string, to: Lang): string | undefined {
+  const base = BANNED[to];
+  if (!base) return undefined;
+  const latin = /[A-Za-z\uFF21-\uFF3A\uFF41-\uFF5A]/.test(src) ? '' : 'A-Za-z';
+  return `root ::= [^${base}${latin}]*`;
+}
 
 /** 언어 쌍별 번역 스타일 지침 */
 function styleGuide(from: Lang, to: Lang): string {

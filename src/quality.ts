@@ -138,8 +138,22 @@ export function restoreEmoji(src: string, out: string): string {
 
 /** 원문에 없는데 번역에서 같은 줄이 연달아 반복되면 하나로 줄인다 */
 export function dedupeLines(out: string): string {
-  const lines = out.split('\n');
+  const lines = out.split('\n').map(dedupeSentences);
   return lines.filter((l, i) => !(i > 0 && l.trim() && l.trim() === lines[i - 1].trim())).join('\n');
+}
+
+/** 한 줄 안에서 같은(거의 같은) 문장이 되풀이되면 뒤의 것을 지운다 */
+export function dedupeSentences(line: string): string {
+  const parts = line.match(/[^.!?。！？]+[.!?。！？]*\s*/g);
+  if (!parts || parts.length < 2) return line;
+  const kept: string[] = [];
+  for (const p of parts) {
+    const t = p.trim();
+    if (t.length >= 6 && kept.some((k) => k.trim() === t || (Math.min(k.trim().length, t.length) >= 10 && similarity(k, t) >= 0.85)))
+      continue;
+    kept.push(p);
+  }
+  return kept.join('').trimEnd() + (line.match(/\s*$/)?.[0] ?? '');
 }
 
 /** 일본어의 （笑）, 한국어의 (웃음) 같은 관용 표기를 번역 전에 목표 언어 표기로 바꿔 둔다 */
@@ -262,4 +276,54 @@ export function protectNames(text: string, from: Lang, to: Lang): string {
     slots.push(n[to]);
   }
   return out.replace(/\u0000(\d+)\u0000/g, (_, i) => slots[Number(i)]);
+}
+
+/**
+ * 뜻이 하나로 정해진 낱말·관용구. 번역 전에 원문에서 목표 언어 표현으로 바꿔 두어
+ * 작은 모델이 소리만 옮기거나(メガネ→메가네) 빠뜨리지 않게 한다.
+ * both: 양방향에 쓴다. 없으면 일본어→한국어에서만 쓴다.
+ */
+const TERMS: { ja: string[]; ko: string; both?: boolean }[] = [
+  { ja: ['メガネ', 'めがね', '眼鏡'], ko: '안경', both: true },
+  { ja: ['インフルエンザ'], ko: '독감', both: true },
+  { ja: ['筆写'], ko: '필사', both: true },
+  { ja: ['漢字'], ko: '한자', both: true },
+  { ja: ['なんとかなれーッ', 'なんとかなれー', 'なんとかなれ'], ko: '어떻게든 되어라' },
+  { ja: ['なんとかなる'], ko: '어떻게든 될 거야' },
+  { ja: ['ご心配をおかけしました', 'ご心配をおかけして'], ko: '걱정 끼쳐 드렸네요' },
+  { ja: ['お疲れ様でした', 'お疲れさまでした'], ko: '수고하셨어요' },
+  { ja: ['よろしくお願いします'], ko: '잘 부탁해요' },
+  { ja: ['今年'], ko: '올해' },
+  { ja: ['年末'], ko: '연말', both: true },
+  { ja: ['膝'], ko: '무릎', both: true },
+  { ja: ['痣'], ko: '멍' },
+  { ja: ['風邪'], ko: '감기', both: true },
+  { ja: ['誕生日'], ko: '생일', both: true },
+];
+
+export function protectTerms(text: string, from: Lang, to: Lang): string {
+  if (from === 'ja' && to === 'ko') {
+    const pairs = TERMS.flatMap((t) => t.ja.map((j) => [j, t.ko] as const)).sort((a, b) => b[0].length - a[0].length);
+    const slots: string[] = [];
+    let out = text;
+    for (const [j, k] of pairs) {
+      if (!out.includes(j)) continue;
+      out = out.split(j).join(`\u0000${slots.length}\u0000`);
+      slots.push(k);
+    }
+    return out.replace(/\u0000(\d+)\u0000/g, (_, i) => slots[Number(i)]);
+  }
+  if (from === 'ko' && to === 'ja') {
+    let out = text;
+    // 한국어 쪽은 조사와 헷갈리지 않게 두 글자 이상 명사만, 한글 낱말 경계에서만 바꾼다
+    for (const t of TERMS) {
+      if (!t.both || t.ko.length < 2) continue;
+      out = out.replace(
+        new RegExp(`(^|[^\uAC00-\uD7AF])${t.ko}(?=$|[^\uAC00-\uD7AF]|[은는이가을를도에의로와과만])`, 'g'),
+        `$1${t.ja[t.ja.length - 1]}`,
+      );
+    }
+    return out;
+  }
+  return text;
 }
