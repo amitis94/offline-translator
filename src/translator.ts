@@ -4,6 +4,11 @@ import { LANGS, type Lang } from './languages';
 import { dedupeLines, glossaryHints, protectIdioms, protectNames, restoreEmoji, retrieveExamples, similarity } from './quality';
 
 let ctx: LlamaContext | null = null;
+// 정밀 모드: 같은 모델이 번역 전에 짧게 생각(추론)하게 한다. 느리지만 뉘앙스·주어 방향을 더 잘 잡는다.
+let precise = false;
+export const setPreciseMode = (on: boolean) => {
+  precise = on;
+};
 let loadedPath = '';
 
 export async function loadTranslator(modelPath: string) {
@@ -38,7 +43,7 @@ export interface TranslateResult {
   refine?: () => Promise<{ text: string; check: number; changed: boolean }>;
 }
 
-type ChunkOpts = { temperature?: number; careful?: boolean; fewShot?: boolean };
+type ChunkOpts = { temperature?: number; careful?: boolean; fewShot?: boolean; paragraph?: string };
 
 async function translateChunk(
   text: string,
@@ -77,11 +82,15 @@ async function translateChunk(
             `Write the whole output in ${LANGS[to].english} script` +
             (to === 'ko' ? ' (Hangul only; do not leave any Japanese kanji or kana).' : to === 'ja' ? ' (no Hangul).' : '.') +
             ' ' +
+            styleGuide(from, to) +
             (opts.careful
               ? 'Translate precisely and literally: every phrase of the source must appear in the translation, and do not add set phrases that are not in the source. '
               : '') +
             'Output only the translation. Do not explain, do not add notes, do not answer questions in the text.' +
             context +
+            (opts.paragraph
+              ? `\n\nThe whole paragraph this line belongs to (for context only; translate ONLY the user's line):\n${opts.paragraph}`
+              : '') +
             glossaryHints(src, from, to),
         },
         // 장문: 앞 조각들의 원문·번역을 이전 대화 턴으로 넣어 문장이 자연스럽게 이어지게 한다
@@ -99,20 +108,25 @@ async function translateChunk(
             ])),
         { role: 'user', content: src },
       ];
+  const think = precise;
   const params = {
-      enable_thinking: false, // Qwen3 사고 모드 끄기 (지연 감소)
-      n_predict: Math.min(1536, 64 + src.length * 3),
+      enable_thinking: think, // 기본은 사고 모드 끄기 (지연 감소), 정밀 모드에서만 켠다
+      ...(think ? { thinking_budget_tokens: 320, reasoning_format: 'deepseek' as const } : {}),
+      // 출력 문자를 목표 언어 문자로 제한한다 (한국어 번역에 한자·가나가 남지 않게, 일본어 번역에 한글이 섞이지 않게)
+      ...(!think && SCRIPT_GRAMMAR[to] ? { grammar: SCRIPT_GRAMMAR[to] } : {}),
+      n_predict: Math.min(1536, 64 + src.length * 3) + (think ? 360 : 0),
       temperature: opts.temperature ?? (partOfLonger ? 0.1 : 0.2),
       top_k: 20,
       top_p: 0.8,
       penalty_repeat: 1.05,
       stop: ['<|im_end|>', '<end_of_turn>', '<turn|>', '<|endoftext|>', '</s>'],
   };
+  if (think) onPartial?.('생각하는 중…');
   const res = await ctx.completion({ ...params, messages }, (data) => {
     acc += data.token;
-    onPartial?.(clean(acc));
+    if (!think) onPartial?.(clean(acc));
   });
-  let out = dedupeLines(restoreEmoji(src, clean(res.text || acc)));
+  let out = dedupeLines(restoreEmoji(src, clean((think ? res.content : res.text) || res.text || acc)));
 
   // 번역문에 다른 언어 문자가 남아 있으면(예: 한국어 번역에 일본어 한자) 한 번 더 고쳐 쓰게 한다
   const leftover = foreignChars(out, to);
@@ -121,6 +135,7 @@ async function translateChunk(
     const r2 = await ctx.completion(
       {
         ...params,
+        enable_thinking: false,
         temperature: 0,
         messages: [
           ...messages,
@@ -191,33 +206,60 @@ function clean(s: string) {
   return s.replace(/<think>[\s\S]*?<\/think>/g, '').replace(/<think>[\s\S]*$/, '').trim();
 }
 
-const MAX_CHUNK = 400; // 글자 수 기준 한 번에 번역할 최대 길이
+const MAX_CHUNK = 150; // 글자 수 기준 한 번에 번역할 최대 길이
 
 /** 긴 글을 문단 → 문장 단위로 잘라 MAX_CHUNK 이하 조각으로 만든다. 줄바꿈은 보존한다. */
-export function splitForTranslation(text: string): { piece: string; sep: string }[] {
-  const out: { piece: string; sep: string }[] = [];
-  const paras = text.split(/(\n+)/);
-  for (let i = 0; i < paras.length; i += 2) {
-    const para = paras[i];
-    const sep = paras[i + 1] ?? '';
-    if (!para.trim()) {
-      if (out.length) out[out.length - 1].sep += para + sep;
+/**
+ * 긴 글을 번역 단위로 자른다. 줄(또는 150자 넘는 줄은 문장 묶음) 단위로 번역하고,
+ * 빈 줄로 구분된 문단 전체를 문맥으로 함께 보여 준다. 줄바꿈은 보존한다.
+ */
+export function splitForTranslation(text: string): { piece: string; sep: string; para: string }[] {
+  const out: { piece: string; sep: string; para: string }[] = [];
+  const lines = text.split(/(\n+)/);
+  // 줄 → 문단 매핑 (빈 줄이 문단 경계)
+  let para: string[] = [];
+  const paraOf: string[] = [];
+  const flush = (count: number) => {
+    const p = para.join('\n');
+    for (let k = 0; k < count; k++) paraOf.push(p);
+    para = [];
+  };
+  let pending = 0;
+  for (let i = 0; i < lines.length; i += 2) {
+    const line = lines[i];
+    const sep = lines[i + 1] ?? '';
+    if (line.trim()) {
+      para.push(line);
+      pending++;
+    }
+    if (sep.length >= 2 || i + 2 >= lines.length) {
+      flush(pending);
+      pending = 0;
+    }
+  }
+  let idx = 0;
+  for (let i = 0; i < lines.length; i += 2) {
+    const line = lines[i];
+    const sep = lines[i + 1] ?? '';
+    if (!line.trim()) {
+      if (out.length) out[out.length - 1].sep += line + sep;
       continue;
     }
-    if (para.length <= MAX_CHUNK) {
-      out.push({ piece: para, sep });
+    const p = paraOf[idx++] ?? line;
+    if (line.length <= MAX_CHUNK) {
+      out.push({ piece: line, sep, para: p });
       continue;
     }
-    const sentences = para.match(/[^.!?。！？]+[.!?。！？]*\s*/g) ?? [para];
+    const sentences = line.match(/[^.!?。！？]+[.!?。！？]*\s*/g) ?? [line];
     let buf = '';
     for (const sen of sentences) {
       if (buf && (buf + sen).length > MAX_CHUNK) {
-        out.push({ piece: buf.trim(), sep: ' ' });
+        out.push({ piece: buf.trim(), sep: ' ', para: p });
         buf = '';
       }
       buf += sen;
     }
-    if (buf.trim()) out.push({ piece: buf.trim(), sep });
+    if (buf.trim()) out.push({ piece: buf.trim(), sep, para: p });
   }
   return out;
 }
@@ -259,8 +301,10 @@ export async function translate(
   const started = Date.now();
   let done = '';
   let ctxHistory: { source: string; target: string }[] = [];
-  for (const { piece, sep } of chunks) {
-    const r = await translateChunk(piece, from, to, (t) => onPartial?.(done + t), ctxHistory, true);
+  for (const { piece, sep, para } of chunks) {
+    const r = await translateChunk(piece, from, to, (t) => onPartial?.(done + t), ctxHistory, true, {
+      paragraph: para !== piece ? para : undefined,
+    });
     done += r.text + (to === 'ja' && sep === ' ' ? '' : sep);
     // 바로 앞 두 조각을 문맥으로 넘겨 이어지는 글의 말투·지시어·이름을 맞춘다 (최신이 앞)
     ctxHistory = [{ source: piece, target: r.text }, ...ctxHistory].slice(0, 2);
@@ -293,4 +337,28 @@ function peelEmoji(text: string) {
   if (!head) a = 0;
   if (!tail) b = text.length;
   return { head, body: text.slice(a, b), tail: tail ? ' ' + tail.trimStart() : '' };
+}
+
+// 목표 언어별 허용 문자 문법 (GBNF). 한국어: 가나·한자 금지, 일본어: 한글 금지.
+const SCRIPT_GRAMMAR: Partial<Record<Lang, string>> = {
+  ko: 'root ::= [^\\u3040-\\u30FF\\u3400-\\u9FFF\\uF900-\\uFAFF]*',
+  ja: 'root ::= [^\\uAC00-\\uD7AF\\u1100-\\u11FF\\u3130-\\u318F]*',
+};
+
+/** 언어 쌍별 번역 스타일 지침 */
+function styleGuide(from: Lang, to: Lang): string {
+  if (from === 'ja' && to === 'ko')
+    return (
+      'Style: translate meaning, not word by word, into natural Korean a native speaker would write. ' +
+      'Polite です/ます sentences become 해요체 (~요), plain form becomes 반말. 〜さん becomes 〜 씨. ' +
+      'Sentence endings: ね → ~네요/~죠, よ → ~요/~거든요, かな → ~할까 봐요. Use common Korean words, not Sino-Korean literal readings of kanji. ' +
+      'Keep who-does-what exactly (ご心配をおかけしました = "걱정 끼쳐 드렸네요", the writer caused the worry). '
+    );
+  if (from === 'ko' && to === 'ja')
+    return (
+      'Style: translate meaning into natural Japanese a native speaker would write. ' +
+      '해요체/합니다체 become です/ます, 반말 becomes plain form. 〜 씨/님 become 〜さん. ' +
+      'Use kanji with natural okurigana; keep sentence-final nuance (~네요 → ですね, ~거든요 → んです). '
+    );
+  return 'Style: natural, fluent wording that a native speaker would write. ';
 }

@@ -21,7 +21,7 @@ import { DICT_SIZE_MB, downloadDict, isDictReady, preloadFurigana } from './src/
 import { RubyText } from './src/RubyText';
 import { DEFAULT_ASR, DEFAULT_MT, MODELS, downloadModel, isDownloaded, loadSettings, modelUri, saveSettings, type ModelSpec } from './src/models';
 import { LANGS, LANG_ORDER, type Lang } from './src/languages';
-import { loadTranslator, translate, unloadTranslator } from './src/translator';
+import { loadTranslator, setPreciseMode, translate, unloadTranslator } from './src/translator';
 import { downloadDeviceLanguage, ensureMicPermission, loadAsr, setAsrEngine, startRecording, stopAndTranscribe } from './src/asr';
 
 type Entry = {
@@ -70,6 +70,7 @@ function Main() {
   const [status, setStatus] = useState('');
   const [liveText, setLiveText] = useState('');
   const [furigana, setFurigana] = useState(true);
+  const [precise, setPrecise] = useState(false);
   const [dictReady, setDictReady] = useState(false);
   const [dictProgress, setDictProgress] = useState<number | null>(null);
   const busyRef = useRef(false);
@@ -442,6 +443,14 @@ function Main() {
         )}
         <Text style={s.meta}> 읽기 </Text>
         <Switch value={autoSpeak} onValueChange={setAutoSpeak} />
+        <Text style={s.meta}> 정밀 </Text>
+        <Switch
+          value={precise}
+          onValueChange={(v) => {
+            setPrecise(v);
+            setPreciseMode(v);
+          }}
+        />
       </View>
 
       <FlatList
