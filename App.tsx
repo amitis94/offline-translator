@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
+  BackHandler,
+  ScrollView,
   FlatList,
   KeyboardAvoidingView,
   Platform,
   Pressable,
-  SafeAreaView,
   StyleSheet,
   Switch,
   Text,
@@ -13,7 +14,8 @@ import {
   View,
 } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
-import * as Speech from 'expo-speech';
+import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { speak, stopSpeaking, warmUpTts } from './src/tts';
 import { DEFAULT_ASR, DEFAULT_MT, MODELS, downloadModel, isDownloaded, modelUri, type ModelSpec } from './src/models';
 import { LANGS, LANG_ORDER, type Lang } from './src/languages';
 import { loadTranslator, translate, unloadTranslator } from './src/translator';
@@ -33,6 +35,16 @@ type Entry = {
 type Phase = 'checking' | 'setup' | 'loading' | 'ready';
 
 export default function App() {
+  return (
+    <SafeAreaProvider>
+      <Main />
+    </SafeAreaProvider>
+  );
+}
+
+function Main() {
+  const insets = useSafeAreaInsets();
+  const [loadedMtId, setLoadedMtId] = useState<string | null>(null);
   const [phase, setPhase] = useState<Phase>('checking');
   const [mtId, setMtId] = useState(DEFAULT_MT);
   const [have, setHave] = useState<Record<string, boolean>>({});
@@ -67,12 +79,34 @@ export default function App() {
     try {
       await loadAsr(modelUri(asrModel));
       await loadTranslator(modelUri(mtModel));
+      setLoadedMtId(mtModel.id);
       setPhase('ready');
     } catch (e: any) {
       setError(String(e?.message ?? e));
       setPhase('setup');
     }
   }, [asrModel, mtModel]);
+
+  useEffect(() => {
+    warmUpTts();
+  }, []);
+
+  // Android 뒤로 가기: 번역 화면 → 모델 화면, 모델 화면(이미 로드됨) → 번역 화면
+  useEffect(() => {
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (phase === 'ready') {
+        setPhase('setup');
+        return true;
+      }
+      if (phase === 'setup' && loadedMtId) {
+        setMtId(loadedMtId);
+        setPhase('ready');
+        return true;
+      }
+      return false;
+    });
+    return () => sub.remove();
+  }, [phase, loadedMtId]);
 
   useEffect(() => {
     refresh().then((h) => (h[asrModel.id] && h[mtModel.id] ? loadModels() : setPhase('setup')));
@@ -105,7 +139,7 @@ export default function App() {
     try {
       const r = await translate(source, from, to, (t) => update({ target: t }), history);
       update({ target: r.text, mtMs: r.ms, pending: false });
-      if (autoSpeak && r.text) Speech.speak(r.text, { language: LANGS[to].tts });
+      if (autoSpeak && r.text) speak(r.text, to).then((msg) => msg && setError(msg));
     } catch (e: any) {
       update({ target: `⚠️ ${e?.message ?? e}`, pending: false });
     }
@@ -137,7 +171,8 @@ export default function App() {
       setError('마이크 권한이 필요합니다');
       return;
     }
-    Speech.stop();
+    stopSpeaking();
+    setError('');
     setRecFor(speaker);
     startRecording();
   };
@@ -160,8 +195,19 @@ export default function App() {
   // ---------- 화면: 모델 준비 ----------
   if (phase !== 'ready') {
     return (
-      <SafeAreaView style={s.root}>
+      <View style={[s.root, { paddingTop: insets.top, paddingBottom: insets.bottom }]}>
         <StatusBar style="dark" />
+        <ScrollView>
+        {loadedMtId && phase === 'setup' && (
+          <Pressable
+            style={s.backBtn}
+            onPress={() => {
+              setMtId(loadedMtId);
+              setPhase('ready');
+            }}>
+            <Text style={s.backText}>‹ 번역 화면으로</Text>
+          </Pressable>
+        )}
         <Text style={s.title}>오프라인 번역기</Text>
         <Text style={s.sub}>처음 한 번만 모델을 내려받으면 이후에는 인터넷 없이 동작합니다.</Text>
 
@@ -202,7 +248,12 @@ export default function App() {
           disabled={!needed.every((m) => have[m.id]) || phase === 'loading'}
           style={[s.bigBtn, !needed.every((m) => have[m.id]) && s.disabled]}
           onPress={async () => {
+            if (loadedMtId === mtId) {
+              setPhase('ready');
+              return;
+            }
             await unloadTranslator();
+            setLoadedMtId(null);
             loadModels();
           }}>
           {phase === 'loading' || phase === 'checking' ? (
@@ -211,13 +262,14 @@ export default function App() {
             <Text style={s.bigBtnText}>시작하기</Text>
           )}
         </Pressable>
-      </SafeAreaView>
+        </ScrollView>
+      </View>
     );
   }
 
   // ---------- 화면: 번역 ----------
   return (
-    <SafeAreaView style={s.root}>
+    <View style={[s.root, { paddingTop: insets.top, paddingBottom: insets.bottom }]}>
       <StatusBar style="dark" />
       <View style={s.langBar}>
         <Pressable style={s.langBtn} onPress={() => setLangA(cycle(langA, langB))}>
@@ -235,7 +287,11 @@ export default function App() {
         </Pressable>
       </View>
       <View style={[s.row, { paddingHorizontal: 16 }]}>
-        <Text style={[s.meta, { flex: 1 }]}>✈︎ 오프라인 · {mtModel.label}</Text>
+        <Pressable style={{ flex: 1 }} onPress={() => setPhase('setup')}>
+          <Text style={s.meta}>
+            ✈︎ 오프라인 · {mtModel.label} <Text style={s.link}>모델 변경</Text>
+          </Text>
+        </Pressable>
         <Text style={s.meta}>자동 읽기 </Text>
         <Switch value={autoSpeak} onValueChange={setAutoSpeak} />
       </View>
@@ -262,7 +318,7 @@ export default function App() {
                 {item.mtMs !== undefined ? `번역 ${(item.mtMs / 1000).toFixed(1)}s` : item.pending ? '번역 중' : ''}
               </Text>
               {!item.pending && (
-                <Pressable onPress={() => Speech.speak(item.target, { language: LANGS[item.to].tts })}>
+                <Pressable onPress={() => speak(item.target, item.to).then((msg) => msg && setError(msg))}>
                   <Text style={s.speaker}>🔊</Text>
                 </Pressable>
               )}
@@ -300,12 +356,15 @@ export default function App() {
         </View>
         {busy && !recFor && <ActivityIndicator style={{ marginBottom: 8 }} />}
       </KeyboardAvoidingView>
-    </SafeAreaView>
+    </View>
   );
 }
 
 const s = StyleSheet.create({
-  root: { flex: 1, backgroundColor: '#F6F7F9', paddingTop: Platform.OS === 'android' ? 32 : 0 },
+  root: { flex: 1, backgroundColor: '#F6F7F9' },
+  backBtn: { paddingHorizontal: 16, paddingTop: 12 },
+  backText: { fontSize: 16, color: '#2F6FED', fontWeight: '600' },
+  link: { color: '#2F6FED', fontWeight: '600' },
   title: { fontSize: 26, fontWeight: '700', marginHorizontal: 20, marginTop: 24 },
   sub: { fontSize: 14, color: '#555', marginHorizontal: 20, marginTop: 6 },
   section: { fontSize: 15, fontWeight: '600', marginHorizontal: 20, marginTop: 24, marginBottom: 8 },
