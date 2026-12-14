@@ -26,11 +26,31 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
+      # Gradle 의존성·빌드 캐시 재사용
+      - uses: gradle/actions/setup-gradle@v4
       - run: npm ci
       - run: npx expo prebuild --platform android --no-install
-      - name: Build release APK (debug 키로 서명된 테스트용)
+      # 지난 빌드의 C++(whisper.cpp, llama.cpp)·Kotlin 컴파일 결과 재사용
+      - name: Restore native build outputs
+        uses: actions/cache@v4
+        with:
+          path: |
+            node_modules/*/android/.cxx
+            node_modules/*/android/build
+            node_modules/@*/*/android/.cxx
+            node_modules/@*/*/android/build
+            modules/*/android/build
+            android/app/.cxx
+            android/app/build
+            android/build
+            android/.gradle
+          key: android-native-${{ hashFiles('package-lock.json') }}-${{ github.sha }}
+          restore-keys: |
+            android-native-${{ hashFiles('package-lock.json') }}-
+            android-native-
+      - name: Build release APK (debug 키로 서명된 테스트용, S25용 arm64만)
         working-directory: android
-        run: ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a --no-daemon
+        run: ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a --build-cache --parallel
       - name: APK 이름 정리
         run: cp android/app/build/outputs/apk/release/app-release.apk offline-translator.apk
       - name: GitHub Release에 APK 올리기 (폰에서 바로 받기용)
@@ -41,7 +61,3 @@ jobs:
             --title "테스트 빌드 #${{ github.run_number }}" \
             --notes "커밋 ${GITHUB_SHA::7} 기준 Android 테스트 APK" \
             --latest --target "$GITHUB_SHA"
-      - uses: actions/upload-artifact@v4
-        with:
-          name: offline-translator-apk
-          path: android/app/build/outputs/apk/release/*.apk
