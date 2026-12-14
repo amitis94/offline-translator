@@ -10,7 +10,7 @@ export async function loadTranslator(modelPath: string) {
   if (ctx) await ctx.release();
   ctx = await initLlama({
     model: modelPath,
-    n_ctx: 1024, // 번역은 짧은 문장 위주라 작은 컨텍스트로 메모리를 아낀다
+    n_ctx: 4096, // 긴 글은 아래에서 문단 단위로 나눠 번역하므로 이 정도면 충분
     n_batch: 256,
     n_threads: 4,
     use_mlock: false,
@@ -33,7 +33,7 @@ export interface TranslateResult {
   tokensPerSec?: number;
 }
 
-export async function translate(
+async function translateChunk(
   text: string,
   from: Lang,
   to: Lang,
@@ -49,7 +49,7 @@ export async function translate(
   const recent = history.slice(0, 3).reverse();
   const context = recent.length
     ? '\n\nRecent conversation (for context only, do not translate it again):\n' +
-      recent.map((h) => `- ${h.source} => ${h.target}`).join('\n')
+      recent.map((h) => `- ${h.source.slice(-200)} => ${h.target.slice(-200)}`).join('\n')
     : '';
 
   const started = Date.now();
@@ -69,7 +69,7 @@ export async function translate(
         { role: 'user', content: src },
       ],
       enable_thinking: false, // Qwen3 사고 모드 끄기 (지연 감소)
-      n_predict: Math.min(512, 32 + src.length * 3),
+      n_predict: Math.min(1536, 64 + src.length * 3),
       temperature: 0.2,
       top_k: 20,
       top_p: 0.8,
@@ -90,4 +90,58 @@ export async function translate(
 
 function clean(s: string) {
   return s.replace(/<think>[\s\S]*?<\/think>/g, '').replace(/<think>[\s\S]*$/, '').trim();
+}
+
+const MAX_CHUNK = 350; // 글자 수 기준 한 번에 번역할 최대 길이
+
+/** 긴 글을 문단 → 문장 단위로 잘라 MAX_CHUNK 이하 조각으로 만든다. 줄바꿈은 보존한다. */
+export function splitForTranslation(text: string): { piece: string; sep: string }[] {
+  const out: { piece: string; sep: string }[] = [];
+  const paras = text.split(/(\n+)/);
+  for (let i = 0; i < paras.length; i += 2) {
+    const para = paras[i];
+    const sep = paras[i + 1] ?? '';
+    if (!para.trim()) {
+      if (out.length) out[out.length - 1].sep += para + sep;
+      continue;
+    }
+    if (para.length <= MAX_CHUNK) {
+      out.push({ piece: para, sep });
+      continue;
+    }
+    const sentences = para.match(/[^.!?。！？]+[.!?。！？]*\s*/g) ?? [para];
+    let buf = '';
+    for (const sen of sentences) {
+      if (buf && (buf + sen).length > MAX_CHUNK) {
+        out.push({ piece: buf.trim(), sep: ' ' });
+        buf = '';
+      }
+      buf += sen;
+    }
+    if (buf.trim()) out.push({ piece: buf.trim(), sep });
+  }
+  return out;
+}
+
+export async function translate(
+  text: string,
+  from: Lang,
+  to: Lang,
+  onPartial?: (soFar: string) => void,
+  history: { source: string; target: string }[] = [],
+): Promise<TranslateResult> {
+  const chunks = splitForTranslation(text.trim());
+  if (chunks.length <= 1) return translateChunk(text, from, to, onPartial, history);
+
+  const started = Date.now();
+  let done = '';
+  let ctxHistory = history;
+  for (const { piece, sep } of chunks) {
+    const r = await translateChunk(piece, from, to, (t) => onPartial?.(done + t), ctxHistory);
+    done += r.text + (to === 'ja' && sep === ' ' ? '' : sep);
+    // 바로 앞 조각을 문맥으로 넘겨 이어지는 글의 말투·지시어를 맞춘다
+    ctxHistory = [{ source: piece, target: r.text }];
+    onPartial?.(done);
+  }
+  return { text: done.trim(), ms: Date.now() - started };
 }
