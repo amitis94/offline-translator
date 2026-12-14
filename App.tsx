@@ -58,6 +58,7 @@ function Main() {
   const [busy, setBusy] = useState(false);
   const [recFor, setRecFor] = useState<Lang | null>(null);
   const [autoSpeak, setAutoSpeak] = useState(true);
+  const [status, setStatus] = useState('');
   const busyRef = useRef(false);
   const entriesRef = useRef<Entry[]>([]);
   entriesRef.current = entries;
@@ -165,26 +166,42 @@ function Main() {
       await runTranslation(text, langA, langB);
     });
 
-  const onMicIn = async (speaker: Lang) => {
+  // 탭해서 녹음 시작 → 다시 탭하면 받아쓰기·번역
+  const onMicPress = async (speaker: Lang) => {
+    if (recFor === speaker) {
+      setRecFor(null);
+      const listener = speaker === langA ? langB : langA;
+      await withBusy(async () => {
+        setStatus('받아쓰는 중…');
+        try {
+          const r = await stopAndTranscribe(speaker);
+          if (!r.text) {
+            setError('말소리를 알아듣지 못했습니다. 조금 더 크게 다시 말해 주세요.');
+            return;
+          }
+          setStatus('번역 중…');
+          await runTranslation(r.text, speaker, listener, r.ms);
+        } catch (e: any) {
+          setError(String(e?.message ?? e));
+        } finally {
+          setStatus('');
+        }
+      });
+      return;
+    }
     if (busyRef.current || recFor) return;
+    setError('');
     if (!(await ensureMicPermission())) {
-      setError('마이크 권한이 필요합니다');
+      setError('마이크 권한이 필요합니다. 설정 > 앱에서 마이크를 허용해 주세요.');
       return;
     }
     stopSpeaking();
-    setError('');
-    setRecFor(speaker);
-    startRecording();
-  };
-
-  const onMicOut = (speaker: Lang) => {
-    if (recFor !== speaker) return;
-    setRecFor(null);
-    const listener = speaker === langA ? langB : langA;
-    withBusy(async () => {
-      const r = await stopAndTranscribe(speaker);
-      if (r.text) await runTranslation(r.text, speaker, listener, r.ms);
-    });
+    try {
+      await startRecording();
+      setRecFor(speaker);
+    } catch (e: any) {
+      setError(`녹음을 시작하지 못했습니다: ${e?.message ?? e}`);
+    }
   };
 
   const cycle = (l: Lang, other: Lang) => {
@@ -303,7 +320,7 @@ function Main() {
         keyExtractor={(e) => e.id}
         ListEmptyComponent={
           <Text style={[s.sub, { textAlign: 'center', marginTop: 40 }]}>
-            아래 마이크 버튼을 누르고 있는 동안 말하거나, 문장을 입력하세요.
+            🎤 버튼을 누르고 말한 뒤 다시 누르거나, 문장을 입력하세요.
           </Text>
         }
         renderItem={({ item }) => (
@@ -346,15 +363,19 @@ function Main() {
           {[langA, langB].map((l) => (
             <Pressable
               key={l}
-              disabled={busy && recFor !== l}
-              onPressIn={() => onMicIn(l)}
-              onPressOut={() => onMicOut(l)}
+              disabled={(busy || (recFor !== null && recFor !== l)) && recFor !== l}
+              onPress={() => onMicPress(l)}
               style={[s.mic, recFor === l && s.micOn, busy && recFor !== l && s.disabled]}>
-              <Text style={s.micText}>{recFor === l ? '● 듣는 중' : `🎤 ${LANGS[l].label}`}</Text>
+              <Text style={s.micText}>{recFor === l ? '■ 말 끝내기' : `🎤 ${LANGS[l].label}`}</Text>
             </Pressable>
           ))}
         </View>
-        {busy && !recFor && <ActivityIndicator style={{ marginBottom: 8 }} />}
+        {(busy || recFor) && (
+          <View style={[s.row, { justifyContent: 'center', paddingBottom: 6 }]}>
+            {!recFor && <ActivityIndicator style={{ marginRight: 6 }} />}
+            <Text style={s.meta}>{recFor ? `${LANGS[recFor].label}로 말씀하세요… 끝나면 버튼을 다시 누르세요` : status}</Text>
+          </View>
+        )}
       </KeyboardAvoidingView>
     </View>
   );

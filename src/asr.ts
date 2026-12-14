@@ -8,7 +8,7 @@ const SAMPLE_RATE = 16000;
 let whisper: WhisperContext | null = null;
 let chunks: Int16Array[] = [];
 let recording = false;
-let streamReady = false;
+let listenerReady = false;
 
 export async function loadAsr(modelPath: string) {
   if (whisper) return whisper;
@@ -22,9 +22,9 @@ export async function ensureMicPermission(): Promise<boolean> {
   return r === PermissionsAndroid.RESULTS.GRANTED;
 }
 
-function setupStream() {
-  if (streamReady) return;
-  LiveAudioStream.init({
+async function setupStream() {
+  // 네이티브 모듈은 녹음을 멈출 때 AudioRecord를 해제하므로 매번 다시 init 해야 한다
+  await LiveAudioStream.init({
     sampleRate: SAMPLE_RATE,
     channels: 1,
     bitsPerSample: 16,
@@ -32,6 +32,7 @@ function setupStream() {
     bufferSize: 4096,
     wavFile: '',
   });
+  if (listenerReady) return;
   LiveAudioStream.on('data', (b64: string) => {
     if (!recording) return;
     const bin = atob(b64);
@@ -39,12 +40,12 @@ function setupStream() {
     for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
     chunks.push(new Int16Array(bytes.buffer, 0, bytes.length >> 1));
   });
-  streamReady = true;
+  listenerReady = true;
 }
 
-export function startRecording() {
-  setupStream();
+export async function startRecording() {
   chunks = [];
+  await setupStream();
   recording = true;
   LiveAudioStream.start();
 }
@@ -52,7 +53,7 @@ export function startRecording() {
 /** 녹음을 멈추고 Whisper로 받아쓴다. */
 export async function stopAndTranscribe(lang: Lang): Promise<{ text: string; ms: number; audioSec: number }> {
   recording = false;
-  await LiveAudioStream.stop();
+  LiveAudioStream.stop();
   if (!whisper) throw new Error('음성 인식 모델이 아직 로드되지 않았습니다');
 
   const total = chunks.reduce((n, c) => n + c.length, 0);
@@ -63,7 +64,7 @@ export async function stopAndTranscribe(lang: Lang): Promise<{ text: string; ms:
   }
   chunks = [];
   const audioSec = total / SAMPLE_RATE;
-  if (audioSec < 0.4) return { text: '', ms: 0, audioSec };
+  if (audioSec < 0.4) throw new Error('녹음된 소리가 없습니다. 버튼을 누르고 말한 뒤 다시 눌러 주세요.');
 
   const started = Date.now();
   const { promise } = whisper.transcribeData(pcm.buffer as ArrayBuffer, {
