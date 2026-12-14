@@ -5,6 +5,13 @@ on:
   push:
     branches: [main]
 
+permissions:
+  contents: write
+
+concurrency:
+  group: android-apk
+  cancel-in-progress: true
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -24,6 +31,16 @@ jobs:
       - name: Build release APK (debug 키로 서명된 테스트용)
         working-directory: android
         run: ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a --no-daemon
+      - name: APK 이름 정리
+        run: cp android/app/build/outputs/apk/release/app-release.apk offline-translator-${{ github.run_number }}.apk
+      - name: GitHub Release에 APK 올리기 (폰에서 바로 받기용)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "build-${{ github.run_number }}" offline-translator-${{ github.run_number }}.apk \
+            --title "테스트 빌드 #${{ github.run_number }}" \
+            --notes "커밋 ${GITHUB_SHA::7} 기준 Android 테스트 APK" \
+            --prerelease --target "$GITHUB_SHA"
       - uses: actions/upload-artifact@v4
         with:
           name: offline-translator-apk
