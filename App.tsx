@@ -14,6 +14,7 @@ import {
   View,
 } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
+import * as Clipboard from 'expo-clipboard';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { speak, stopSpeaking, warmUpTts } from './src/tts';
 import { DICT_SIZE_MB, downloadDict, isDictReady, preloadFurigana } from './src/furigana';
@@ -96,7 +97,7 @@ function Main() {
   useEffect(() => {
     warmUpTts();
     isDictReady().then(setDictReady);
-    preloadFurigana();
+    preloadFurigana(setError);
   }, []);
 
   const getDict = async () => {
@@ -105,7 +106,7 @@ function Main() {
     try {
       await downloadDict(setDictProgress);
       setDictReady(true);
-      preloadFurigana();
+      preloadFurigana(setError);
     } catch (e: any) {
       setError(String(e?.message ?? e));
     } finally {
@@ -223,6 +224,13 @@ function Main() {
     } catch (e: any) {
       setError(`녹음을 시작하지 못했습니다: ${e?.message ?? e}`);
     }
+  };
+
+  const [toast, setToast] = useState('');
+  const copy = async (text: string, what: string) => {
+    await Clipboard.setStringAsync(text);
+    setToast(`${what}을 복사했습니다`);
+    setTimeout(() => setToast(''), 1500);
   };
 
   const cycle = (l: Lang, other: Lang) => {
@@ -369,12 +377,16 @@ function Main() {
             {furigana && dictReady && item.from === 'ja' ? (
               <RubyText text={item.source} style={s.srcText} />
             ) : (
-              <Text style={s.srcText}>{item.source}</Text>
+              <Text style={s.srcText} selectable>
+                {item.source}
+              </Text>
             )}
             {furigana && dictReady && item.to === 'ja' && !item.pending && item.target ? (
               <RubyText text={item.target} style={s.tgtText} />
             ) : (
-              <Text style={s.tgtText}>{item.target || '…'}</Text>
+              <Text style={s.tgtText} selectable>
+                {item.target || '…'}
+              </Text>
             )}
             <View style={s.row}>
               <Text style={[s.meta, { flex: 1 }]}>
@@ -382,9 +394,17 @@ function Main() {
                 {item.mtMs !== undefined ? `번역 ${(item.mtMs / 1000).toFixed(1)}s` : item.pending ? '번역 중' : ''}
               </Text>
               {!item.pending && (
-                <Pressable onPress={() => speak(item.target, item.to).then((msg) => msg && setError(msg))}>
-                  <Text style={s.speaker}>🔊</Text>
-                </Pressable>
+                <>
+                  <Pressable style={s.chip} onPress={() => copy(item.source, '원문')}>
+                    <Text style={s.chipText}>원문 복사</Text>
+                  </Pressable>
+                  <Pressable style={s.chip} onPress={() => copy(item.target, '번역문')}>
+                    <Text style={s.chipText}>번역 복사</Text>
+                  </Pressable>
+                  <Pressable onPress={() => speak(item.target, item.to).then((msg) => msg && setError(msg))}>
+                    <Text style={s.speaker}>🔊</Text>
+                  </Pressable>
+                </>
               )}
             </View>
           </View>
@@ -392,8 +412,9 @@ function Main() {
       />
 
       {!!error && <Text style={s.err}>{error}</Text>}
+      {!!toast && <Text style={s.toast}>{toast}</Text>}
 
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <KeyboardAvoidingView behavior="padding">
         <View style={s.inputRow}>
           <TextInput
             style={s.input}
@@ -456,7 +477,10 @@ const s = StyleSheet.create({
   bubbleB: { backgroundColor: '#EEF4FF' },
   srcText: { fontSize: 13, color: '#6B7280', marginBottom: 4 },
   tgtText: { fontSize: 19, color: '#111' },
-  speaker: { fontSize: 18 },
+  speaker: { fontSize: 18, marginLeft: 8 },
+  chip: { borderWidth: 1, borderColor: '#D1D5DB', borderRadius: 12, paddingHorizontal: 8, paddingVertical: 3, marginLeft: 6 },
+  chipText: { fontSize: 12, color: '#374151' },
+  toast: { alignSelf: 'center', backgroundColor: '#111827', color: '#fff', paddingHorizontal: 12, paddingVertical: 6, borderRadius: 12, marginBottom: 6, overflow: 'hidden' },
   inputRow: { flexDirection: 'row', alignItems: 'flex-end', paddingHorizontal: 12, paddingTop: 8 },
   input: { flex: 1, backgroundColor: '#fff', borderRadius: 10, borderWidth: 1, borderColor: '#E3E5E8', paddingHorizontal: 12, paddingVertical: 10, fontSize: 16, maxHeight: 110 },
   micRow: { flexDirection: 'row', gap: 12, padding: 12 },

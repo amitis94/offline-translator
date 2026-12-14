@@ -1,7 +1,6 @@
 import { File, Paths } from 'expo-file-system';
 import * as Legacy from 'expo-file-system/legacy';
-// @ts-ignore - 타입 선언 없음
-import { Zlib } from 'zlibjs/bin/gunzip.min.js';
+import { ungzip } from 'pako';
 // @ts-ignore
 import DynamicDictionaries from 'kuromoji/src/dict/DynamicDictionaries';
 // @ts-ignore
@@ -40,7 +39,11 @@ export async function downloadDict(onProgress: (ratio: number) => void) {
 
 async function load(name: string): Promise<ArrayBuffer> {
   const gz = new Uint8Array(await new File(dictDir() + name).arrayBuffer());
-  return new Zlib.Gunzip(gz).decompress().buffer;
+  const raw = ungzip(gz);
+  // 정확한 길이의 ArrayBuffer로 복사 (Int32Array 등으로 감싸기 위해)
+  return raw.byteOffset === 0 && raw.byteLength === raw.buffer.byteLength
+    ? (raw.buffer as ArrayBuffer)
+    : (raw.slice().buffer as ArrayBuffer);
 }
 
 let tokenizerPromise: Promise<any> | null = null;
@@ -68,8 +71,18 @@ function getTokenizer() {
   return tokenizerPromise;
 }
 
-export function preloadFurigana() {
-  isDictReady().then((ok) => ok && getTokenizer().catch(() => {}));
+let lastError = '';
+export const furiganaError = () => lastError;
+
+export function preloadFurigana(onError?: (msg: string) => void) {
+  isDictReady().then(
+    (ok) =>
+      ok &&
+      getTokenizer().catch((e) => {
+        lastError = `후리가나 사전을 읽지 못했습니다: ${e?.message ?? e}`;
+        onError?.(lastError);
+      }),
+  );
 }
 
 /** 화면에 그릴 조각: ruby가 있으면 base 위에 작게 표시 */

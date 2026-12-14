@@ -63,6 +63,7 @@ async function translateChunk(
             `You are a professional ${LANGS[from].english}-to-${LANGS[to].english} translator. ` +
             `Translate the user's message into natural ${LANGS[to].english}. ` +
             'This is a spoken, face-to-face conversation between friends: keep the tone natural and conversational. ' +
+            'Keep emojis, emoticons, numbers, URLs and names exactly as they are; never describe or translate an emoji into words. ' +
             'Output only the translation. Do not explain, do not add notes, do not answer questions in the text.' +
             context,
         },
@@ -130,6 +131,16 @@ export async function translate(
   onPartial?: (soFar: string) => void,
   history: { source: string; target: string }[] = [],
 ): Promise<TranslateResult> {
+  // 이모지·기호만 있는 입력은 번역하지 않고 그대로 돌려준다
+  if (!LETTER.test(text)) return { text: text.trim(), ms: 0 };
+
+  // 앞뒤에 붙은 이모지는 떼어 두었다가 번역 뒤에 그대로 다시 붙인다
+  const { head, body, tail } = peelEmoji(text.trim());
+  if (head || tail) {
+    const r = await translate(body, from, to, (t) => onPartial?.(head + t + tail), history);
+    return { ...r, text: head + r.text + tail };
+  }
+
   const chunks = splitForTranslation(text.trim());
   if (chunks.length <= 1) return translateChunk(text, from, to, onPartial, history);
 
@@ -144,4 +155,30 @@ export async function translate(
     onPartial?.(done);
   }
   return { text: done.trim(), ms: Date.now() - started };
+}
+
+// 한·일·영 글자와 숫자 (Hermes 호환을 위해 \p{} 대신 범위로 지정)
+const LETTER = /[A-Za-z0-9\u00C0-\u024F\u3040-\u30FF\u3400-\u9FFF\uAC00-\uD7AF\u1100-\u11FF\u3130-\u318F\uFF10-\uFF5A\uFF66-\uFF9F]/;
+const EMOJI = /[\uD800-\uDBFF][\uDC00-\uDFFF]|[\u2600-\u27BF\u2B00-\u2BFF\uFE0F\u200D\u2190-\u21FF\u2300-\u23FF]/;
+
+function peelEmoji(text: string) {
+  let a = 0;
+  let b = text.length;
+  while (a < b && !LETTER.test(text[a])) a++;
+  while (b > a && !LETTER.test(text[b - 1])) b--;
+  let head = text.slice(0, a);
+  let tail = text.slice(b);
+  // 문장부호만 있는 경우는 번역에 맡기고, 이모지가 섞인 경우만 떼어 낸다
+  if (!EMOJI.test(head)) head = '';
+  if (!EMOJI.test(tail)) tail = '';
+  else {
+    // 꼬리의 문장부호(.!? 등)는 번역 쪽에 남기고 이모지부터만 떼어 낸다
+    const m = tail.match(/^[^\uD800-\uDBFF\u2600-\u27BF\u2B00-\u2BFF\u2190-\u21FF\u2300-\u23FF]*/);
+    const keep = m ? m[0] : '';
+    tail = tail.slice(keep.length);
+    b += keep.length;
+  }
+  if (!head) a = 0;
+  if (!tail) b = text.length;
+  return { head, body: text.slice(a, b), tail: tail ? ' ' + tail.trimStart() : '' };
 }

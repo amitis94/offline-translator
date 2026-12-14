@@ -1,0 +1,9 @@
+{
+  "name": "pcm-recorder",
+  "version": "1.0.0",
+  "description": "16kHz mono PCM WAV recorder for on-device speech recognition",
+  "main": "index.ts",
+  "license": "MIT",
+  "author": "BK",
+  "homepage": "https://github.com/amitis94/offline-translator"
+}
