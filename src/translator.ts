@@ -1,7 +1,7 @@
 import { Platform } from 'react-native';
 import { initLlama, type LlamaContext } from 'llama.rn';
 import { LANGS, type Lang } from './languages';
-import { glossaryHints, retrieveExamples, similarity } from './quality';
+import { glossaryHints, protectNames, retrieveExamples, similarity } from './quality';
 
 let ctx: LlamaContext | null = null;
 let loadedPath = '';
@@ -13,7 +13,7 @@ export async function loadTranslator(modelPath: string) {
     model: modelPath,
     n_ctx: 4096, // 긴 글은 아래에서 문단 단위로 나눠 번역하므로 이 정도면 충분
     n_batch: 256,
-    n_threads: 4,
+    n_threads: Platform.OS === 'android' ? 6 : 4, // S25 등 8코어 기기에서 성능 코어를 더 쓴다
     use_mlock: false,
     // iOS는 Metal GPU, Android 엔트리급(Mali 등)은 CPU가 더 안정적
     n_gpu_layers: Platform.OS === 'ios' ? 99 : 0,
@@ -34,9 +34,11 @@ export interface TranslateResult {
   tokensPerSec?: number;
   /** 역번역 검증 점수(0~1). 낮으면 오역 가능성이 있다 */
   check?: number;
+  /** 첫 번역을 보여 준 뒤 뒤에서 돌리는 검증·재번역 */
+  refine?: () => Promise<{ text: string; check: number; changed: boolean }>;
 }
 
-type ChunkOpts = { verify?: boolean; temperature?: number; careful?: boolean };
+type ChunkOpts = { temperature?: number; careful?: boolean; fewShot?: boolean };
 
 async function translateChunk(
   text: string,
@@ -45,7 +47,7 @@ async function translateChunk(
   onPartial?: (soFar: string) => void,
   history: { source: string; target: string }[] = [],
   partOfLonger = false,
-  opts: ChunkOpts = { verify: true },
+  opts: ChunkOpts = {},
 ): Promise<TranslateResult> {
   if (!ctx) throw new Error('번역 모델이 아직 로드되지 않았습니다');
   const src = text.trim();
@@ -54,7 +56,7 @@ async function translateChunk(
 
   // 직전 대화 몇 턴을 참고용으로 넣어 말투·지시어·생략된 주어를 자연스럽게 맞춘다
   const recent = history.slice(0, 3).reverse();
-  const context = recent.length
+  const context = !partOfLonger && recent.length
     ? '\n\nRecent conversation (for context only, do not translate it again):\n' +
       recent.map((h) => `- ${h.source.slice(-200)} => ${h.target.slice(-200)}`).join('\n')
     : '';
@@ -82,10 +84,16 @@ async function translateChunk(
             context +
             glossaryHints(src, from, to),
         },
-        // 비슷한 정답 예문을 먼저 보여 준다 (few-shot). 장문 조각에는 넣지 않는다.
+        // 장문: 앞 조각들의 원문·번역을 이전 대화 턴으로 넣어 문장이 자연스럽게 이어지게 한다
         ...(partOfLonger
-          ? []
-          : retrieveExamples(src, from, to).flatMap(([a, b]) => [
+          ? recent.flatMap((h) => [
+              { role: 'user', content: h.source },
+              { role: 'assistant', content: h.target },
+            ])
+          : opts.fewShot === false
+            ? []
+            : // 짧은 문장: 비슷한 정답 예문을 먼저 보여 준다 (few-shot)
+              retrieveExamples(src, from, to).flatMap(([a, b]) => [
               { role: 'user', content: a },
               { role: 'assistant', content: b },
             ])),
@@ -136,34 +144,31 @@ async function translateChunk(
     if (fixed && (!foreignChars(fixed, to) || foreignChars(fixed, to).length < leftover.length)) out = fixed;
   }
 
-  // 짧은 문장은 역번역으로 검증하고, 뜻이 많이 달라졌으면 더 신중하게 한 번 더 번역해 나은 쪽을 고른다
-  let check: number | undefined;
-  if (opts.verify && !partOfLonger && src.length <= 80) {
-    const back = await translateChunk(out, to, from, undefined, [], false, { verify: false, temperature: 0 });
-    check = similarity(src, back.text);
-    if (check < 0.3) {
-      onPartial?.(out + '  (다시 확인 중…)');
-      const retry = await translateChunk(src, from, to, undefined, history, false, {
-        verify: false,
-        temperature: 0,
-        careful: true,
-      });
-      const back2 = await translateChunk(retry.text, to, from, undefined, [], false, { verify: false, temperature: 0 });
-      const check2 = similarity(src, back2.text);
-      if (check2 > check) {
-        out = retry.text;
-        check = check2;
-      }
-      onPartial?.(out);
-    }
-  }
-
   return {
     text: out,
     ms: Date.now() - started,
     tokensPerSec: res.timings?.predicted_per_second,
-    check,
   };
+}
+
+/**
+ * 역번역 검증: 번역문을 다시 원래 언어로 되돌려 원문과 비교하고, 뜻이 많이 달라졌으면
+ * 더 신중하게 다시 번역해 나은 쪽을 돌려준다. 화면에 첫 번역을 먼저 보여 준 뒤 뒤에서 돌린다.
+ */
+async function verifyAndRefine(
+  src: string,
+  out: string,
+  from: Lang,
+  to: Lang,
+  history: { source: string; target: string }[],
+): Promise<{ text: string; check: number; changed: boolean }> {
+  const back = await translateChunk(out, to, from, undefined, [], false, { temperature: 0, fewShot: false });
+  const check = similarity(src, back.text);
+  if (check >= 0.3) return { text: out, check, changed: false };
+  const retry = await translateChunk(src, from, to, undefined, history, false, { temperature: 0, careful: true });
+  const back2 = await translateChunk(retry.text, to, from, undefined, [], false, { temperature: 0, fewShot: false });
+  const check2 = similarity(src, back2.text);
+  return check2 > check ? { text: retry.text, check: check2, changed: true } : { text: out, check, changed: false };
 }
 
 /** 목표 언어에 있어서는 안 되는 문자를 모아 돌려준다 (없으면 빈 문자열) */
@@ -221,16 +226,30 @@ export async function translate(
 ): Promise<TranslateResult> {
   // 이모지·기호만 있는 입력은 번역하지 않고 그대로 돌려준다
   if (!LETTER.test(text)) return { text: text.trim(), ms: 0 };
+  // 지명·인명은 번역 전에 목표 언어 표기로 바꿔 두어 엉뚱한 지명으로 바뀌지 않게 한다
+  text = protectNames(text, from, to);
 
   // 앞뒤에 붙은 이모지는 떼어 두었다가 번역 뒤에 그대로 다시 붙인다
   const { head, body, tail } = peelEmoji(text.trim());
   if (head || tail) {
     const r = await translate(body, from, to, (t) => onPartial?.(head + t + tail), history);
-    return { ...r, text: head + r.text + tail };
+    const inner = r.refine;
+    return {
+      ...r,
+      text: head + r.text + tail,
+      refine: inner ? async () => {
+        const x = await inner();
+        return { ...x, text: head + x.text + tail };
+      } : undefined,
+    };
   }
 
   const chunks = splitForTranslation(text.trim());
-  if (chunks.length <= 1) return translateChunk(text, from, to, onPartial, history);
+  if (chunks.length <= 1) {
+    const r = await translateChunk(text, from, to, onPartial, history);
+    const src = text.trim();
+    return src.length <= 80 && r.text ? { ...r, refine: () => verifyAndRefine(src, r.text, from, to, history) } : r;
+  }
 
   const started = Date.now();
   let done = '';

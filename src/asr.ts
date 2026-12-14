@@ -113,7 +113,8 @@ async function stopDevice(): Promise<{ text: string; ms: number; audioSec: numbe
   await new Promise<void>((resolve) => {
     ended = resolve;
     SR.stop();
-    setTimeout(resolve, 3000); // 안전장치
+    // 이미 받아쓴 글자가 있으면 최종 결과를 오래 기다리지 않는다
+    setTimeout(resolve, finalText || interimText ? 350 : 1500);
   });
   ended = null;
   onLive = null;

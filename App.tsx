@@ -33,6 +33,8 @@ type Entry = {
   asrMs?: number;
   mtMs?: number;
   check?: number;
+  revised?: boolean;
+  checking?: boolean;
   pending?: boolean;
 };
 
@@ -190,8 +192,16 @@ function Main() {
       setEntries((es) => es.map((e) => (e.id === id ? { ...e, ...patch } : e)));
     try {
       const r = await translate(source, from, to, (t) => update({ target: t }), history);
-      update({ target: r.text, mtMs: r.ms, check: r.check, pending: false });
+      update({ target: r.text, mtMs: r.ms, check: r.check, pending: false, checking: !!r.refine });
       if (autoSpeak && r.text) speak(r.text, to).then((msg) => msg && setError(msg));
+      // 첫 번역은 바로 보여 주고, 검증·재번역은 뒤에서 돌린다
+      if (r.refine) {
+        const x = await r.refine().catch(() => null);
+        if (x?.changed) {
+          update({ target: x.text, check: x.check, revised: true, checking: false });
+          if (autoSpeak) speak(x.text, to).then((msg) => msg && setError(msg));
+        } else update({ check: x?.check, checking: false });
+      }
     } catch (e: any) {
       update({ target: `⚠️ ${e?.message ?? e}`, pending: false });
     }
@@ -465,6 +475,8 @@ function Main() {
               <Text style={[s.meta, { flex: 1 }]}>
                 {item.asrMs !== undefined ? `인식 ${(item.asrMs / 1000).toFixed(1)}s · ` : ''}
                 {item.mtMs !== undefined ? `번역 ${(item.mtMs / 1000).toFixed(1)}s` : item.pending ? '번역 중' : ''}
+                {item.checking ? '  · 검증 중' : ''}
+                {item.revised ? '  · ✎ 검증 후 고침' : ''}
                 {item.check !== undefined && item.check < 0.15 ? '  ⚠️ 뜻이 다를 수 있음' : ''}
               </Text>
               {!item.pending && (

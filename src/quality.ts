@@ -128,3 +128,62 @@ export function retrieveExamples(text: string, from: Lang, to: Lang, k = 3): [st
     .reverse() // 가장 비슷한 예문이 입력 바로 앞에 오도록
     .map(({ e }) => [e[from], e[to]]);
 }
+
+// 지명 표기 (한·일·영). 번역 전에 원문 속 지명을 목표 언어 표기로 바꿔 두면 작은 모델이 엉뚱한 지명으로 바꾸지 못한다.
+// fromOnly: 한국어 쪽은 조사 '도'와 헷갈리므로 일본어→다른 언어 방향에서만 쓴다
+const NAMES: (Record<Lang, string> & { fromOnly?: Lang })[] = [
+  { ko: '도쿄도', ja: '東京都', en: 'Tokyo', fromOnly: 'ja' },
+  { ko: '도쿄', ja: '東京', en: 'Tokyo' },
+  { ko: '교토', ja: '京都', en: 'Kyoto' },
+  { ko: '오사카', ja: '大阪', en: 'Osaka' },
+  { ko: '나고야', ja: '名古屋', en: 'Nagoya' },
+  { ko: '요코하마', ja: '横浜', en: 'Yokohama' },
+  { ko: '삿포로', ja: '札幌', en: 'Sapporo' },
+  { ko: '후쿠오카', ja: '福岡', en: 'Fukuoka' },
+  { ko: '고베', ja: '神戸', en: 'Kobe' },
+  { ko: '히로시마', ja: '広島', en: 'Hiroshima' },
+  { ko: '나가사키', ja: '長崎', en: 'Nagasaki' },
+  { ko: '오키나와', ja: '沖縄', en: 'Okinawa' },
+  { ko: '홋카이도', ja: '北海道', en: 'Hokkaido' },
+  { ko: '센다이', ja: '仙台', en: 'Sendai' },
+  { ko: '가나자와', ja: '金沢', en: 'Kanazawa' },
+  { ko: '하코네', ja: '箱根', en: 'Hakone' },
+  { ko: '가마쿠라', ja: '鎌倉', en: 'Kamakura' },
+  { ko: '나라현', ja: '奈良県', en: 'Nara Prefecture' },
+  { ko: '시부야', ja: '渋谷', en: 'Shibuya' },
+  { ko: '신주쿠', ja: '新宿', en: 'Shinjuku' },
+  { ko: '아사쿠사', ja: '浅草', en: 'Asakusa' },
+  { ko: '아키하바라', ja: '秋葉原', en: 'Akihabara' },
+  { ko: '우메다', ja: '梅田', en: 'Umeda' },
+  { ko: '난바', ja: '難波', en: 'Namba' },
+  { ko: '도톤보리', ja: '道頓堀', en: 'Dotonbori' },
+  { ko: '아라시야마', ja: '嵐山', en: 'Arashiyama' },
+  { ko: '후시미', ja: '伏見', en: 'Fushimi' },
+  { ko: '서울', ja: 'ソウル', en: 'Seoul' },
+  { ko: '부산', ja: '釜山', en: 'Busan' },
+  { ko: '경주', ja: '慶州', en: 'Gyeongju' },
+  { ko: '제주도', ja: '済州島', en: 'Jeju Island', fromOnly: 'ja' },
+  { ko: '제주', ja: '済州', en: 'Jeju' },
+  { ko: '인천', ja: '仁川', en: 'Incheon' },
+  { ko: '대구', ja: '大邱', en: 'Daegu' },
+  { ko: '전주', ja: '全州', en: 'Jeonju' },
+  { ko: '강릉', ja: '江陵', en: 'Gangneung' },
+  { ko: '수원', ja: '水原', en: 'Suwon' },
+  { ko: '명동', ja: '明洞', en: 'Myeongdong' },
+  { ko: '홍대', ja: '弘大', en: 'Hongdae' },
+  { ko: '강남', ja: '江南', en: 'Gangnam' },
+];
+
+export function protectNames(text: string, from: Lang, to: Lang): string {
+  if (from === to) return text;
+  // 긴 이름부터 바꾸고, 바꾼 자리는 자리표시자로 막아 두 번 바뀌지 않게 한다
+  const sorted = NAMES.filter((n) => !n.fromOnly || n.fromOnly === from).sort((a, b) => b[from].length - a[from].length);
+  const slots: string[] = [];
+  let out = text;
+  for (const n of sorted) {
+    if (!out.includes(n[from])) continue;
+    out = out.split(n[from]).join(`\u0000${slots.length}\u0000`);
+    slots.push(n[to]);
+  }
+  return out.replace(/\u0000(\d+)\u0000/g, (_, i) => slots[Number(i)]);
+}
