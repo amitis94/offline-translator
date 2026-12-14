@@ -67,6 +67,13 @@ const GLOSSARY: Entry[] = [
 // 일본어 → 한국어/영어 방향 용어집: 작은 모델이 자주 틀리는 생활 어휘·관용 표현
 type JaEntry = { ja: string[]; ko: string; en: string };
 const JA_GLOSSARY: JaEntry[] = [
+  // 흔한데 작은 모델이 한자 읽기로 잘못 옮기는 낱말
+  { ja: ['景色'], ko: '풍경 / 경치', en: 'scenery' },
+  { ja: ['過ごし', '過ごす', '過ごせ'], ko: '지내다 (보내다)', en: 'spend time' },
+  { ja: ['平穏'], ko: '평온', en: 'calm, peaceful' },
+  { ja: ['慌ただし'], ko: '분주하다 / 정신없다', en: 'busy, hectic' },
+  { ja: ['器用'], ko: '재주가 좋다 / 손재주', en: 'skillful' },
+  { ja: ['両目'], ko: '두 눈 (양쪽 눈)', en: 'both eyes' },
   { ja: ['膝', 'ひざ'], ko: '무릎', en: 'knee' },
   { ja: ['痣', 'あざ'], ko: '멍', en: 'bruise' },
   { ja: ['紅葉'], ko: '단풍', en: 'autumn leaves' },
@@ -120,6 +127,7 @@ export function glossaryHints(text: string, from: Lang, to: Lang): string {
       .slice(0, 10)
       .map((g) => `- ${g.ja[0]} = ${to === 'ko' ? g.ko : g.en}`);
   }
+  lines = [...lines, ...travelHints(text, from, to).filter((l) => !lines.includes(l))].slice(0, 12);
   if (!lines.length) return '';
   return '\n\nGlossary for words in this text (use the meaning that fits the context):\n' + lines.join('\n');
 }
@@ -138,8 +146,34 @@ export function restoreEmoji(src: string, out: string): string {
 
 /** 원문에 없는데 번역에서 같은 줄이 연달아 반복되면 하나로 줄인다 */
 export function dedupeLines(out: string): string {
-  const lines = out.split('\n').map(dedupeSentences);
+  const lines = dedupeAcross(out.split('\n').map(dedupeSentences));
   return lines.filter((l, i) => !(i > 0 && l.trim() && l.trim() === lines[i - 1].trim())).join('\n');
+}
+
+/** a의 글자쌍 중 b에도 있는 비율 (a가 b 속에 거의 그대로 들어 있으면 1에 가깝다) */
+function contained(a: string, b: string) {
+  const A = bigrams(a);
+  const B = bigrams(b);
+  if (!A.size) return 0;
+  let inter = 0;
+  A.forEach((x) => B.has(x) && inter++);
+  return inter / A.size;
+}
+
+/** 긴 글 전체에서 앞에 이미 나온 문장과 거의 같은 문장(조각을 나눠 번역할 때 앞 조각을 다시 번역한 것)을 지운다 */
+function dedupeAcross(lines: string[]): string[] {
+  const seen: string[] = [];
+  return lines.map((line) => {
+    const parts = line.match(/[^.!?。！？]+[.!?。！？]*\s*/g);
+    if (!parts) return line;
+    const kept = parts.filter((p) => {
+      const t = p.trim();
+      const dup = t.length >= 12 && seen.some((k) => k.includes(t) || similarity(k, t) >= 0.8 || contained(t, k) >= 0.9);
+      if (!dup && t) seen.push(t);
+      return !dup;
+    });
+    return kept.length === parts.length ? line : kept.join('').trimEnd();
+  });
 }
 
 /** 한 줄 안에서 같은(거의 같은) 문장이 되풀이되면 뒤의 것을 지운다 */
@@ -149,7 +183,7 @@ export function dedupeSentences(line: string): string {
   const kept: string[] = [];
   for (const p of parts) {
     const t = p.trim();
-    if (t.length >= 6 && kept.some((k) => k.trim() === t || (Math.min(k.trim().length, t.length) >= 10 && similarity(k, t) >= 0.85)))
+    if (t.length >= 6 && kept.some((k) => k.includes(t) || (t.length >= 12 && (similarity(k, t) >= 0.85 || contained(t, k) >= 0.9))))
       continue;
     kept.push(p);
   }
@@ -328,3 +362,98 @@ export function protectTerms(text: string, from: Lang, to: Lang): string {
   return text;
 }
 
+
+/**
+ * 여행 기본 낱말 사전 (일반 여행 회화 어휘, 평가 문장에서 가져오지 않음).
+ * 작은 모델이 한자 읽기대로 옮기거나(계산→計算, 표→表) 가타카나를 소리만 옮기는(レシート→레시터) 것을 막는다.
+ * ko/ja: 입력에서 찾을 표기, koT/jaT: 프롬프트에 알려 줄 뜻.
+ */
+type Travel = { ko: string[]; ja: string[]; koT: string; jaT: string };
+const TRAVEL: Travel[] = [
+  { ko: ['계산', '계산서'], ja: ['お会計', '会計', 'お勘定'], koT: '계산', jaT: 'お会計' },
+  { ko: ['영수증'], ja: ['領収書', 'レシート'], koT: '영수증', jaT: 'レシート / 領収書' },
+  { ko: ['봉투', '비닐봉지'], ja: ['レジ袋', '袋'], koT: '봉투', jaT: '袋 (レジ袋)' },
+  { ko: ['포장', '테이크아웃'], ja: ['お持ち帰り', '持ち帰り', 'テイクアウト'], koT: '포장', jaT: '持ち帰り' },
+  { ko: ['먹고 갈', '먹고 가', '매장에서'], ja: ['店内', 'イートイン'], koT: '매장에서 먹기', jaT: '店内で' },
+  { ko: ['표', '티켓', '승차권'], ja: ['切符', '乗車券', 'チケット'], koT: '표', jaT: '切符 (乗車券) / チケット' },
+  { ko: ['환승', '갈아타', '갈아타야'], ja: ['乗り換え', '乗り換'], koT: '환승 (갈아타기)', jaT: '乗り換え' },
+  { ko: ['개찰구'], ja: ['改札'], koT: '개찰구', jaT: '改札' },
+  { ko: ['승강장', '플랫폼'], ja: ['ホーム', '番線', '乗り場'], koT: '승강장 (○번선 = ○번 승강장)', jaT: 'ホーム / 乗り場' },
+  { ko: ['편도'], ja: ['片道'], koT: '편도', jaT: '片道' },
+  { ko: ['왕복'], ja: ['往復'], koT: '왕복', jaT: '往復' },
+  { ko: ['막차'], ja: ['終電'], koT: '막차', jaT: '終電' },
+  { ko: ['첫차'], ja: ['始発'], koT: '첫차', jaT: '始発' },
+  { ko: ['완행'], ja: ['各駅停車', '普通列車'], koT: '완행 (각 역 정차)', jaT: '各駅停車' },
+  { ko: ['급행'], ja: ['急行', '快速'], koT: '급행 / 쾌속', jaT: '急行' },
+  { ko: ['정류장'], ja: ['バス停', '停留所'], koT: '정류장', jaT: 'バス停' },
+  { ko: ['택시 승강장', '택시 타는 곳'], ja: ['タクシー乗り場'], koT: '택시 타는 곳', jaT: 'タクシー乗り場' },
+  { ko: ['교통카드'], ja: ['IC카드', 'ICカード', 'Suica', 'スイカ'], koT: '교통카드', jaT: 'ICカード' },
+  { ko: ['충전'], ja: ['チャージ', '充電'], koT: '충전', jaT: 'チャージ (交通カード) / 充電 (電池)' },
+  { ko: ['와이파이'], ja: ['Wi-Fi', 'ワイファイ', 'WiFi'], koT: '와이파이', jaT: 'Wi-Fi' },
+  { ko: ['콘센트'], ja: ['コンセント'], koT: '콘센트', jaT: 'コンセント' },
+  { ko: ['예약'], ja: ['予約'], koT: '예약', jaT: '予約' },
+  { ko: ['짐', '캐리어'], ja: ['荷物', 'スーツケース', 'キャリーケース'], koT: '짐 / 캐리어', jaT: '荷物 / スーツケース' },
+  { ko: ['보관함', '사물함'], ja: ['コインロッカー', 'ロッカー'], koT: '보관함', jaT: 'コインロッカー' },
+  { ko: ['맡겨', '맡길'], ja: ['預か', '預け'], koT: '맡기다', jaT: '預ける / 預かる' },
+  { ko: ['면세'], ja: ['免税'], koT: '면세', jaT: '免税' },
+  { ko: ['현금'], ja: ['現金'], koT: '현금', jaT: '現金' },
+  { ko: ['카드로', '카드 결제'], ja: ['カード払い', 'クレジットカード'], koT: '카드 결제', jaT: 'カード払い' },
+  { ko: ['거스름돈', '잔돈'], ja: ['おつり', 'お釣り'], koT: '거스름돈', jaT: 'おつり' },
+  { ko: ['할인'], ja: ['割引'], koT: '할인', jaT: '割引' },
+  { ko: ['입어 봐', '입어봐', '입어 볼'], ja: ['試着'], koT: '입어 보다', jaT: '試着する' },
+  { ko: ['번호표'], ja: ['整理券', '番号札'], koT: '번호표', jaT: '整理券' },
+  { ko: ['물수건'], ja: ['おしぼり'], koT: '물수건', jaT: 'おしぼり' },
+  { ko: ['앞접시'], ja: ['取り皿'], koT: '앞접시', jaT: '取り皿' },
+  { ko: ['젓가락'], ja: ['お箸', '箸'], koT: '젓가락', jaT: 'お箸' },
+  { ko: ['주문'], ja: ['注文', 'ご注文'], koT: '주문', jaT: '注文' },
+  { ko: ['몇 분', '몇 명'], ja: ['何名様', '何名'], koT: '몇 분', jaT: '何名様' },
+  { ko: ['데워'], ja: ['温め'], koT: '데우다', jaT: '温める' },
+  { ko: ['알레르기'], ja: ['アレルギー'], koT: '알레르기', jaT: 'アレルギー' },
+  { ko: ['새우'], ja: ['エビ', '海老'], koT: '새우', jaT: 'エビ' },
+  { ko: ['땅콩'], ja: ['ピーナッツ', '落花生'], koT: '땅콩', jaT: 'ピーナッツ' },
+  { ko: ['밀가루'], ja: ['小麦'], koT: '밀가루', jaT: '小麦粉' },
+  { ko: ['편의점'], ja: ['コンビニ'], koT: '편의점', jaT: 'コンビニ' },
+  { ko: ['약국'], ja: ['薬局', 'ドラッグストア'], koT: '약국', jaT: '薬局' },
+  { ko: ['지갑'], ja: ['財布'], koT: '지갑', jaT: '財布' },
+  { ko: ['여권'], ja: ['パスポート', '旅券'], koT: '여권', jaT: 'パスポート' },
+  { ko: ['잃어버', '분실'], ja: ['なくし', '無くし', '紛失', '落とし'], koT: '잃어버리다 / 분실', jaT: 'なくす / 紛失' },
+  { ko: ['파출소', '경찰'], ja: ['交番', '警察'], koT: '파출소 / 경찰', jaT: '交番 / 警察' },
+  { ko: ['구급차'], ja: ['救急車'], koT: '구급차', jaT: '救急車' },
+  { ko: ['남편'], ja: ['夫', '主人', '旦那'], koT: '남편', jaT: '夫' },
+  { ko: ['아내', '와이프'], ja: ['妻', '家内', '奥さん'], koT: '아내', jaT: '妻' },
+  { ko: ['출구'], ja: ['出口'], koT: '출구', jaT: '出口' },
+  { ko: ['입구'], ja: ['入口', '入り口'], koT: '입구', jaT: '入口' },
+  { ko: ['사거리', '교차로'], ja: ['交差点'], koT: '사거리', jaT: '交差点' },
+  { ko: ['신호등'], ja: ['信号'], koT: '신호등', jaT: '信号' },
+  { ko: ['화장실'], ja: ['トイレ', 'お手洗い'], koT: '화장실', jaT: 'トイレ' },
+  { ko: ['입장료'], ja: ['入場料'], koT: '입장료', jaT: '入場料' },
+  { ko: ['죄송하지만', '실례지만'], ja: ['恐れ入りますが', '恐れ入ります'], koT: '죄송하지만 (정중한 서두)', jaT: '恐れ入りますが' },
+  { ko: [], ja: ['少々お待ちください'], koT: '잠시만 기다려 주세요', jaT: '' },
+  { ko: [], ja: ['かしこまりました'], koT: '알겠습니다 (점원의 정중한 대답)', jaT: '' },
+  { ko: [], ja: ['いらっしゃいませ'], koT: '어서 오세요', jaT: '' },
+  { ko: [], ja: ['お決まり'], koT: '정하셨는지 (ご注文はお決まりですか = 주문하시겠어요?)', jaT: '' },
+  { ko: [], ja: ['お召し上がり'], koT: '드시다 (店内でお召し上がりですか = 드시고 가세요?)', jaT: '' },
+];
+
+const HANGUL = '가-힯';
+function koHas(text: string, key: string) {
+  // 한 글자 낱말(표, 짐)은 다른 낱말 속에 든 경우(대표, 표현)를 빼고 찾는다
+  if (key.length > 1) return text.includes(key);
+  return new RegExp(`(^|[^${HANGUL}])${key}(?=$|[^${HANGUL}]|[은는이가을를도에의로만])`).test(text);
+}
+
+export function travelHints(text: string, from: Lang, to: Lang): string[] {
+  if (from === 'ko' && to === 'ja')
+    return TRAVEL.filter((t) => t.jaT && t.ko.some((k) => koHas(text, k))).map((t) => `- ${t.ko[0]} = ${t.jaT}`);
+  if (from === 'ja' && to === 'ko')
+    return TRAVEL.filter((t) => t.ja.some((k) => text.includes(k))).map((t) => `- ${t.ja[0]} = ${t.koT}`);
+  return [];
+}
+
+/** 금액 단위: 일본어 원문의 円은 한국어로 '엔'이다 (모델이 '원'으로 바꾸는 것을 고친다) */
+export function fixCurrency(src: string, out: string, from: Lang, to: Lang): string {
+  if (from === 'ja' && to === 'ko' && /円/.test(src) && !/ウォン/.test(src))
+    return out.replace(/([0-9０-９][0-9０-９,，]*\s*(?:만|천|백)?\s*)원/g, '$1엔').replace(/(만|천|백)\s*원/g, '$1 엔');
+  if (from === 'ko' && to === 'ja' && /엔/.test(src) && !/원/.test(src)) return out.replace(/ウォン/g, '円');
+  return out;
+}

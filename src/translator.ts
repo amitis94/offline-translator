@@ -1,7 +1,7 @@
 import { Platform } from 'react-native';
 import { initLlama, type LlamaContext } from 'llama.rn';
 import { LANGS, type Lang } from './languages';
-import { dedupeLines, glossaryHints, protectIdioms, protectNames, protectTerms, restoreEmoji, retrieveExamples, similarity } from './quality';
+import { dedupeLines, fixCurrency, glossaryHints, protectIdioms, protectNames, protectTerms, restoreEmoji, retrieveExamples, similarity } from './quality';
 
 let ctx: LlamaContext | null = null;
 let loadedPath = '';
@@ -81,6 +81,7 @@ async function translateChunk(
             (opts.careful
               ? 'Translate precisely and literally: every phrase of the source must appear in the translation, and do not add set phrases that are not in the source. '
               : '') +
+            (/[?？]\s*$/.test(src) ? 'The source is a question or request: keep it a question or request in the translation, not a statement. ' : '') +
             'Output only the translation. Do not explain, do not add notes, do not answer questions in the text.' +
             context +
             (opts.paragraph
@@ -120,7 +121,9 @@ async function translateChunk(
     acc += data.token;
     onPartial?.(clean(acc));
   });
-  let out = dedupeLines(restoreEmoji(src, clean(res.text || acc)));
+  let out = fixCurrency(src, dedupeLines(restoreEmoji(src, clean(res.text || acc))), from, to);
+  // 질문은 질문으로: 원문이 물음표로 끝나는데 번역이 마침표로 끝나면 물음표로 바꾼다
+  if (/[?？]\s*$/.test(src) && !/[?？]\s*$/.test(out)) out = out.replace(/[.。]?\s*$/, to === 'ja' ? '？' : '?');
 
   // 번역문에 다른 언어 문자가 남아 있으면(예: 한국어 번역에 일본어 한자) 한 번 더 고쳐 쓰게 한다
   const leftover = foreignChars(out, to);
@@ -354,7 +357,10 @@ function styleGuide(from: Lang, to: Lang): string {
       'Style: translate meaning, not word by word, into natural Korean a native speaker would write. ' +
       'Polite です/ます sentences become 해요체 (~요), plain form becomes 반말. 〜さん becomes 〜 씨. ' +
       'Sentence endings: ね → ~네요/~죠, よ → ~요/~거든요, かな → ~할까 봐요. Use common Korean words, not Sino-Korean literal readings of kanji. ' +
-      'Keep who-does-what exactly (ご心配をおかけしました = "걱정 끼쳐 드렸네요", the writer caused the worry). '
+      'Keep who-does-what exactly (ご心配をおかけしました = "걱정 끼쳐 드렸네요", the writer caused the worry). ' +
+      '〜てください / 〜てくださいね is a request to the reader (送ってください = "보내 주세요"), never the writer offering to do it. ' +
+      '〜てしまいました means it happened (笑ってしまいました = "웃고 말았어요 / 웃음이 터졌어요"). ' +
+      'Keep the writer\'s feelings and humor (（笑）, exclamations, emoji) and do not turn them into neutral statements. '
     );
   if (from === 'ko' && to === 'ja')
     return (
