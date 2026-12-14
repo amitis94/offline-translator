@@ -1,20 +1,334 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  ActivityIndicator,
+  FlatList,
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  SafeAreaView,
+  StyleSheet,
+  Switch,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
 import { StatusBar } from 'expo-status-bar';
-import { StyleSheet, Text, View } from 'react-native';
+import * as Speech from 'expo-speech';
+import { DEFAULT_ASR, DEFAULT_MT, MODELS, downloadModel, isDownloaded, modelUri, type ModelSpec } from './src/models';
+import { LANGS, LANG_ORDER, type Lang } from './src/languages';
+import { loadTranslator, translate, unloadTranslator } from './src/translator';
+import { ensureMicPermission, loadAsr, startRecording, stopAndTranscribe } from './src/asr';
+
+type Entry = {
+  id: string;
+  from: Lang;
+  to: Lang;
+  source: string;
+  target: string;
+  asrMs?: number;
+  mtMs?: number;
+  pending?: boolean;
+};
+
+type Phase = 'checking' | 'setup' | 'loading' | 'ready';
 
 export default function App() {
+  const [phase, setPhase] = useState<Phase>('checking');
+  const [mtId, setMtId] = useState(DEFAULT_MT);
+  const [have, setHave] = useState<Record<string, boolean>>({});
+  const [progress, setProgress] = useState<Record<string, number>>({});
+  const [error, setError] = useState('');
+
+  const [langA, setLangA] = useState<Lang>('ko');
+  const [langB, setLangB] = useState<Lang>('ja');
+  const [input, setInput] = useState('');
+  const [entries, setEntries] = useState<Entry[]>([]);
+  const [busy, setBusy] = useState(false);
+  const [recFor, setRecFor] = useState<Lang | null>(null);
+  const [autoSpeak, setAutoSpeak] = useState(true);
+  const busyRef = useRef(false);
+
+  const asrModel = MODELS.find((m) => m.id === DEFAULT_ASR)!;
+  const mtModel = MODELS.find((m) => m.id === mtId)!;
+  const needed = [asrModel, mtModel];
+
+  const refresh = useCallback(async () => {
+    const h: Record<string, boolean> = {};
+    for (const m of MODELS) h[m.id] = await isDownloaded(m);
+    setHave(h);
+    return h;
+  }, []);
+
+  const loadModels = useCallback(async () => {
+    setPhase('loading');
+    setError('');
+    try {
+      await loadAsr(modelUri(asrModel));
+      await loadTranslator(modelUri(mtModel));
+      setPhase('ready');
+    } catch (e: any) {
+      setError(String(e?.message ?? e));
+      setPhase('setup');
+    }
+  }, [asrModel, mtModel]);
+
+  useEffect(() => {
+    refresh().then((h) => (h[asrModel.id] && h[mtModel.id] ? loadModels() : setPhase('setup')));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const download = async (m: ModelSpec) => {
+    setError('');
+    try {
+      await downloadModel(m, (r) => setProgress((p) => ({ ...p, [m.id]: r })));
+      await refresh();
+    } catch (e: any) {
+      setError(String(e?.message ?? e));
+    } finally {
+      setProgress((p) => {
+        const { [m.id]: _, ...rest } = p;
+        return rest;
+      });
+    }
+  };
+
+  const runTranslation = async (source: string, from: Lang, to: Lang, asrMs?: number) => {
+    const id = `${Date.now()}`;
+    setEntries((es) => [{ id, from, to, source, target: '', asrMs, pending: true }, ...es]);
+    const update = (patch: Partial<Entry>) =>
+      setEntries((es) => es.map((e) => (e.id === id ? { ...e, ...patch } : e)));
+    try {
+      const r = await translate(source, from, to, (t) => update({ target: t }));
+      update({ target: r.text, mtMs: r.ms, pending: false });
+      if (autoSpeak && r.text) Speech.speak(r.text, { language: LANGS[to].tts });
+    } catch (e: any) {
+      update({ target: `⚠️ ${e?.message ?? e}`, pending: false });
+    }
+  };
+
+  const withBusy = async (fn: () => Promise<void>) => {
+    if (busyRef.current) return;
+    busyRef.current = true;
+    setBusy(true);
+    try {
+      await fn();
+    } finally {
+      busyRef.current = false;
+      setBusy(false);
+    }
+  };
+
+  const onTranslateText = () =>
+    withBusy(async () => {
+      const text = input.trim();
+      if (!text) return;
+      setInput('');
+      await runTranslation(text, langA, langB);
+    });
+
+  const onMicIn = async (speaker: Lang) => {
+    if (busyRef.current || recFor) return;
+    if (!(await ensureMicPermission())) {
+      setError('마이크 권한이 필요합니다');
+      return;
+    }
+    Speech.stop();
+    setRecFor(speaker);
+    startRecording();
+  };
+
+  const onMicOut = (speaker: Lang) => {
+    if (recFor !== speaker) return;
+    setRecFor(null);
+    const listener = speaker === langA ? langB : langA;
+    withBusy(async () => {
+      const r = await stopAndTranscribe(speaker);
+      if (r.text) await runTranslation(r.text, speaker, listener, r.ms);
+    });
+  };
+
+  const cycle = (l: Lang, other: Lang) => {
+    const opts = LANG_ORDER.filter((x) => x !== other);
+    return opts[(opts.indexOf(l) + 1) % opts.length];
+  };
+
+  // ---------- 화면: 모델 준비 ----------
+  if (phase !== 'ready') {
+    return (
+      <SafeAreaView style={s.root}>
+        <StatusBar style="dark" />
+        <Text style={s.title}>오프라인 번역기</Text>
+        <Text style={s.sub}>처음 한 번만 모델을 내려받으면 이후에는 인터넷 없이 동작합니다.</Text>
+
+        <Text style={s.section}>번역 모델</Text>
+        {MODELS.filter((m) => m.kind === 'mt').map((m) => (
+          <Pressable key={m.id} onPress={() => setMtId(m.id)} style={[s.card, mtId === m.id && s.cardOn]}>
+            <Text style={s.cardTitle}>
+              {mtId === m.id ? '● ' : '○ '}
+              {m.label}
+            </Text>
+            <Text style={s.meta}>
+              약 {m.sizeMB}MB · {m.license} {have[m.id] ? '· 받음 ✓' : ''}
+            </Text>
+          </Pressable>
+        ))}
+
+        <Text style={s.section}>필요한 모델</Text>
+        {needed.map((m) => (
+          <View key={m.id} style={s.row}>
+            <Text style={[s.meta, { flex: 1 }]}>
+              {m.label} ({m.sizeMB}MB)
+            </Text>
+            {have[m.id] ? (
+              <Text style={s.ok}>준비됨</Text>
+            ) : progress[m.id] !== undefined ? (
+              <Text style={s.meta}>{Math.round(progress[m.id] * 100)}%</Text>
+            ) : (
+              <Pressable style={s.smallBtn} onPress={() => download(m)}>
+                <Text style={s.smallBtnText}>받기</Text>
+              </Pressable>
+            )}
+          </View>
+        ))}
+
+        {!!error && <Text style={s.err}>{error}</Text>}
+
+        <Pressable
+          disabled={!needed.every((m) => have[m.id]) || phase === 'loading'}
+          style={[s.bigBtn, !needed.every((m) => have[m.id]) && s.disabled]}
+          onPress={async () => {
+            await unloadTranslator();
+            loadModels();
+          }}>
+          {phase === 'loading' || phase === 'checking' ? (
+            <ActivityIndicator color="#fff" />
+          ) : (
+            <Text style={s.bigBtnText}>시작하기</Text>
+          )}
+        </Pressable>
+      </SafeAreaView>
+    );
+  }
+
+  // ---------- 화면: 번역 ----------
   return (
-    <View style={styles.container}>
-      <Text>Open up App.tsx to start working on your app!</Text>
-      <StatusBar style="auto" />
-    </View>
+    <SafeAreaView style={s.root}>
+      <StatusBar style="dark" />
+      <View style={s.langBar}>
+        <Pressable style={s.langBtn} onPress={() => setLangA(cycle(langA, langB))}>
+          <Text style={s.langText}>{LANGS[langA].label}</Text>
+        </Pressable>
+        <Pressable
+          onPress={() => {
+            setLangA(langB);
+            setLangB(langA);
+          }}>
+          <Text style={s.swap}>⇄</Text>
+        </Pressable>
+        <Pressable style={s.langBtn} onPress={() => setLangB(cycle(langB, langA))}>
+          <Text style={s.langText}>{LANGS[langB].label}</Text>
+        </Pressable>
+      </View>
+      <View style={[s.row, { paddingHorizontal: 16 }]}>
+        <Text style={[s.meta, { flex: 1 }]}>✈︎ 오프라인 · {mtModel.label}</Text>
+        <Text style={s.meta}>자동 읽기 </Text>
+        <Switch value={autoSpeak} onValueChange={setAutoSpeak} />
+      </View>
+
+      <FlatList
+        style={{ flex: 1 }}
+        contentContainerStyle={{ padding: 16, gap: 10 }}
+        data={entries}
+        keyExtractor={(e) => e.id}
+        ListEmptyComponent={
+          <Text style={[s.sub, { textAlign: 'center', marginTop: 40 }]}>
+            아래 마이크 버튼을 누르고 있는 동안 말하거나, 문장을 입력하세요.
+          </Text>
+        }
+        renderItem={({ item }) => (
+          <View style={[s.bubble, item.from === langB && s.bubbleB]}>
+            <Text style={s.srcText}>
+              {LANGS[item.from].label} · {item.source}
+            </Text>
+            <Text style={s.tgtText}>{item.target || '…'}</Text>
+            <View style={s.row}>
+              <Text style={[s.meta, { flex: 1 }]}>
+                {item.asrMs !== undefined ? `인식 ${(item.asrMs / 1000).toFixed(1)}s · ` : ''}
+                {item.mtMs !== undefined ? `번역 ${(item.mtMs / 1000).toFixed(1)}s` : item.pending ? '번역 중' : ''}
+              </Text>
+              {!item.pending && (
+                <Pressable onPress={() => Speech.speak(item.target, { language: LANGS[item.to].tts })}>
+                  <Text style={s.speaker}>🔊</Text>
+                </Pressable>
+              )}
+            </View>
+          </View>
+        )}
+      />
+
+      {!!error && <Text style={s.err}>{error}</Text>}
+
+      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <View style={s.inputRow}>
+          <TextInput
+            style={s.input}
+            value={input}
+            onChangeText={setInput}
+            placeholder={`${LANGS[langA].label} → ${LANGS[langB].label} 입력`}
+            multiline
+          />
+          <Pressable style={[s.smallBtn, busy && s.disabled]} disabled={busy} onPress={onTranslateText}>
+            <Text style={s.smallBtnText}>번역</Text>
+          </Pressable>
+        </View>
+        <View style={s.micRow}>
+          {[langA, langB].map((l) => (
+            <Pressable
+              key={l}
+              disabled={busy && recFor !== l}
+              onPressIn={() => onMicIn(l)}
+              onPressOut={() => onMicOut(l)}
+              style={[s.mic, recFor === l && s.micOn, busy && recFor !== l && s.disabled]}>
+              <Text style={s.micText}>{recFor === l ? '● 듣는 중' : `🎤 ${LANGS[l].label}`}</Text>
+            </Pressable>
+          ))}
+        </View>
+        {busy && !recFor && <ActivityIndicator style={{ marginBottom: 8 }} />}
+      </KeyboardAvoidingView>
+    </SafeAreaView>
   );
 }
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#fff',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
+const s = StyleSheet.create({
+  root: { flex: 1, backgroundColor: '#F6F7F9', paddingTop: Platform.OS === 'android' ? 32 : 0 },
+  title: { fontSize: 26, fontWeight: '700', marginHorizontal: 20, marginTop: 24 },
+  sub: { fontSize: 14, color: '#555', marginHorizontal: 20, marginTop: 6 },
+  section: { fontSize: 15, fontWeight: '600', marginHorizontal: 20, marginTop: 24, marginBottom: 8 },
+  card: { marginHorizontal: 20, marginBottom: 8, padding: 14, borderRadius: 12, backgroundColor: '#fff', borderWidth: 1, borderColor: '#E3E5E8' },
+  cardOn: { borderColor: '#2F6FED' },
+  cardTitle: { fontSize: 15, fontWeight: '600' },
+  meta: { fontSize: 12, color: '#6B7280' },
+  ok: { fontSize: 13, color: '#16A34A', fontWeight: '600' },
+  err: { color: '#DC2626', marginHorizontal: 20, marginVertical: 8 },
+  row: { flexDirection: 'row', alignItems: 'center', marginHorizontal: 0, paddingVertical: 4 },
+  smallBtn: { backgroundColor: '#2F6FED', paddingHorizontal: 14, paddingVertical: 10, borderRadius: 10, marginLeft: 8 },
+  smallBtnText: { color: '#fff', fontWeight: '600' },
+  bigBtn: { margin: 20, backgroundColor: '#2F6FED', padding: 16, borderRadius: 14, alignItems: 'center' },
+  bigBtnText: { color: '#fff', fontSize: 17, fontWeight: '700' },
+  disabled: { opacity: 0.4 },
+  langBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 12, padding: 12 },
+  langBtn: { backgroundColor: '#fff', paddingVertical: 10, paddingHorizontal: 18, borderRadius: 20, borderWidth: 1, borderColor: '#E3E5E8', minWidth: 110, alignItems: 'center' },
+  langText: { fontSize: 16, fontWeight: '600' },
+  swap: { fontSize: 22, color: '#2F6FED' },
+  bubble: { backgroundColor: '#fff', borderRadius: 14, padding: 12, borderWidth: 1, borderColor: '#E3E5E8' },
+  bubbleB: { backgroundColor: '#EEF4FF' },
+  srcText: { fontSize: 13, color: '#6B7280', marginBottom: 4 },
+  tgtText: { fontSize: 19, color: '#111' },
+  speaker: { fontSize: 18 },
+  inputRow: { flexDirection: 'row', alignItems: 'flex-end', paddingHorizontal: 12, paddingTop: 8 },
+  input: { flex: 1, backgroundColor: '#fff', borderRadius: 10, borderWidth: 1, borderColor: '#E3E5E8', paddingHorizontal: 12, paddingVertical: 10, fontSize: 16, maxHeight: 110 },
+  micRow: { flexDirection: 'row', gap: 12, padding: 12 },
+  mic: { flex: 1, backgroundColor: '#111827', paddingVertical: 20, borderRadius: 16, alignItems: 'center' },
+  micOn: { backgroundColor: '#DC2626' },
+  micText: { color: '#fff', fontSize: 17, fontWeight: '700' },
 });
