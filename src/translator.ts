@@ -74,7 +74,7 @@ export async function translate(
       top_k: 20,
       top_p: 0.8,
       penalty_repeat: 1.05,
-      stop: ['<|im_end|>', '<end_of_turn>', '<|endoftext|>', '</s>'],
+      stop: ['<|im_end|>', '<end_of_turn>', '<turn|>', '<|endoftext|>', '</s>'],
     },
     (data) => {
       acc += data.token;

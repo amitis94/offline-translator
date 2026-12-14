@@ -42,6 +42,24 @@ export const MODELS: ModelSpec[] = [
     url: 'https://huggingface.co/bartowski/google_gemma-3-1b-it-GGUF/resolve/main/google_gemma-3-1b-it-Q4_K_M.gguf?download=true',
     fileName: 'gemma-3-1b-it-Q4_K_M.gguf',
   },
+  {
+    id: 'gemma4-e2b-q4',
+    kind: 'mt',
+    label: 'Gemma 4 E2B (Q4_K_M, 고품질·고사양)',
+    license: 'Apache-2.0',
+    sizeMB: 3200,
+    url: 'https://huggingface.co/bartowski/google_gemma-4-E2B-it-GGUF/resolve/main/google_gemma-4-E2B-it-Q4_K_M.gguf?download=true',
+    fileName: 'google_gemma-4-E2B-it-Q4_K_M.gguf',
+  },
+  {
+    id: 'qwen3-4b-q4',
+    kind: 'mt',
+    label: 'Qwen3 4B (Q4_K_M, 고품질·고사양)',
+    license: 'Apache-2.0',
+    sizeMB: 2500,
+    url: 'https://huggingface.co/Qwen/Qwen3-4B-GGUF/resolve/main/Qwen3-4B-Q4_K_M.gguf?download=true',
+    fileName: 'Qwen3-4B-Q4_K_M.gguf',
+  },
 ];
 
 export const DEFAULT_ASR = 'whisper-base-q5';
@@ -53,8 +71,8 @@ export const modelUri = (m: ModelSpec) => modelDir() + m.fileName;
 
 export async function isDownloaded(m: ModelSpec): Promise<boolean> {
   const info = await Legacy.getInfoAsync(modelUri(m));
-  // 중간에 끊긴 파일을 걸러내기 위해 예상 크기의 90% 이상인지 확인
-  return info.exists && !info.isDirectory && (info.size ?? 0) > m.sizeMB * 1000 * 1000 * 0.85;
+  // 다운로드는 .part 파일로 받은 뒤 완료 시에만 옮기므로, 최종 파일이 있으면 완전한 파일이다
+  return info.exists && !info.isDirectory && (info.size ?? 0) > 1_000_000;
 }
 
 export async function downloadModel(
