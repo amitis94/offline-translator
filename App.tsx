@@ -19,7 +19,7 @@ import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-cont
 import { speak, stopSpeaking, warmUpTts } from './src/tts';
 import { DICT_SIZE_MB, downloadDict, isDictReady, preloadFurigana } from './src/furigana';
 import { RubyText } from './src/RubyText';
-import { DEFAULT_ASR, DEFAULT_MT, MODELS, downloadModel, isDownloaded, modelUri, type ModelSpec } from './src/models';
+import { DEFAULT_ASR, DEFAULT_MT, MODELS, downloadModel, isDownloaded, loadSettings, modelUri, saveSettings, type ModelSpec } from './src/models';
 import { LANGS, LANG_ORDER, type Lang } from './src/languages';
 import { loadTranslator, translate, unloadTranslator } from './src/translator';
 import { ensureMicPermission, loadAsr, startRecording, stopAndTranscribe } from './src/asr';
@@ -48,8 +48,11 @@ export default function App() {
 function Main() {
   const insets = useSafeAreaInsets();
   const [loadedMtId, setLoadedMtId] = useState<string | null>(null);
+  const [autoStart, setAutoStart] = useState(false);
   const [phase, setPhase] = useState<Phase>('checking');
   const [mtId, setMtId] = useState(DEFAULT_MT);
+  const [asrId, setAsrId] = useState(DEFAULT_ASR);
+  const [loadedAsrId, setLoadedAsrId] = useState<string | null>(null);
   const [have, setHave] = useState<Record<string, boolean>>({});
   const [progress, setProgress] = useState<Record<string, number>>({});
   const [error, setError] = useState('');
@@ -69,7 +72,7 @@ function Main() {
   const entriesRef = useRef<Entry[]>([]);
   entriesRef.current = entries;
 
-  const asrModel = MODELS.find((m) => m.id === DEFAULT_ASR)!;
+  const asrModel = MODELS.find((m) => m.id === asrId) ?? MODELS.find((m) => m.id === DEFAULT_ASR)!;
   const mtModel = MODELS.find((m) => m.id === mtId)!;
   const needed = [asrModel, mtModel];
 
@@ -85,14 +88,23 @@ function Main() {
     setError('');
     try {
       await loadAsr(modelUri(asrModel));
+      setLoadedAsrId(asrModel.id);
       await loadTranslator(modelUri(mtModel));
       setLoadedMtId(mtModel.id);
+      saveSettings({ asrId: asrModel.id, mtId: mtModel.id });
       setPhase('ready');
     } catch (e: any) {
       setError(String(e?.message ?? e));
       setPhase('setup');
     }
   }, [asrModel, mtModel]);
+
+  useEffect(() => {
+    if (autoStart) {
+      setAutoStart(false);
+      loadModels();
+    }
+  }, [autoStart, loadModels]);
 
   useEffect(() => {
     warmUpTts();
@@ -123,6 +135,7 @@ function Main() {
       }
       if (phase === 'setup' && loadedMtId) {
         setMtId(loadedMtId);
+        if (loadedAsrId) setAsrId(loadedAsrId);
         setPhase('ready');
         return true;
       }
@@ -132,7 +145,16 @@ function Main() {
   }, [phase, loadedMtId]);
 
   useEffect(() => {
-    refresh().then((h) => (h[asrModel.id] && h[mtModel.id] ? loadModels() : setPhase('setup')));
+    (async () => {
+      const saved = await loadSettings();
+      const a = MODELS.find((m) => m.id === saved.asrId) ? saved.asrId! : DEFAULT_ASR;
+      const t = MODELS.find((m) => m.id === saved.mtId) ? saved.mtId! : DEFAULT_MT;
+      setAsrId(a);
+      setMtId(t);
+      const h = await refresh();
+      if (h[a] && h[t]) setAutoStart(true);
+      else setPhase('setup');
+    })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -249,6 +271,7 @@ function Main() {
             style={s.backBtn}
             onPress={() => {
               setMtId(loadedMtId);
+              if (loadedAsrId) setAsrId(loadedAsrId);
               setPhase('ready');
             }}>
             <Text style={s.backText}>‹ 번역 화면으로</Text>
@@ -256,6 +279,19 @@ function Main() {
         )}
         <Text style={s.title}>오프라인 번역기</Text>
         <Text style={s.sub}>처음 한 번만 모델을 내려받으면 이후에는 인터넷 없이 동작합니다.</Text>
+
+        <Text style={s.section}>음성 인식 모델</Text>
+        {MODELS.filter((m) => m.kind === 'asr').map((m) => (
+          <Pressable key={m.id} onPress={() => setAsrId(m.id)} style={[s.card, asrId === m.id && s.cardOn]}>
+            <Text style={s.cardTitle}>
+              {asrId === m.id ? '● ' : '○ '}
+              {m.label}
+            </Text>
+            <Text style={s.meta}>
+              약 {m.sizeMB}MB · {m.license} {have[m.id] ? '· 받음 ✓' : ''}
+            </Text>
+          </Pressable>
+        ))}
 
         <Text style={s.section}>번역 모델</Text>
         {MODELS.filter((m) => m.kind === 'mt').map((m) => (
@@ -307,7 +343,7 @@ function Main() {
           disabled={!needed.every((m) => have[m.id]) || phase === 'loading'}
           style={[s.bigBtn, !needed.every((m) => have[m.id]) && s.disabled]}
           onPress={async () => {
-            if (loadedMtId === mtId) {
+            if (loadedMtId === mtId && loadedAsrId === asrId) {
               setPhase('ready');
               return;
             }

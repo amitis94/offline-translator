@@ -12,7 +12,7 @@
 | 기능 | 사용 기술 | 모델 (라이선스) |
 |---|---|---|
 | 앱 | React Native 0.88 + Expo SDK 58 (개발 빌드) | |
-| 음성 인식 | whisper.cpp (`whisper.rn`) | Whisper base q5_1, 57MB (MIT) |
+| 음성 인식 | whisper.cpp (`whisper.rn`) | Whisper base 57MB 기본 / small 190MB / large-v3-turbo 574MB 선택 (MIT) |
 | 번역 | llama.cpp (`llama.rn`) | Qwen3-1.7B Q4_K_M, 1.28GB (Apache-2.0) 기본 / 고사양 비교용: Gemma 4 E2B 3.2GB, Qwen3 4B 2.5GB (모두 Apache-2.0) |
 | 음성 출력 | OS 내장 TTS (`expo-speech`) | 기기에 한·일·영 음성 데이터 필요 |
 

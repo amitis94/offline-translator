@@ -39,6 +39,7 @@ async function translateChunk(
   to: Lang,
   onPartial?: (soFar: string) => void,
   history: { source: string; target: string }[] = [],
+  partOfLonger = false,
 ): Promise<TranslateResult> {
   if (!ctx) throw new Error('번역 모델이 아직 로드되지 않았습니다');
   const src = text.trim();
@@ -62,7 +63,9 @@ async function translateChunk(
           content:
             `You are a professional ${LANGS[from].english}-to-${LANGS[to].english} translator. ` +
             `Translate the user's message into natural ${LANGS[to].english}. ` +
-            'This is a spoken, face-to-face conversation between friends: keep the tone natural and conversational. ' +
+            (partOfLonger
+              ? 'The text is one part of a longer letter or message. Translate only this part, keeping names, tone and politeness level consistent with the previous parts. '
+              : 'This is a spoken, face-to-face conversation between friends: keep the tone natural and conversational. ') +
             'Keep emojis, emoticons, numbers, URLs and names exactly as they are; never describe or translate an emoji into words. ' +
             'Output only the translation. Do not explain, do not add notes, do not answer questions in the text.' +
             context,
@@ -71,7 +74,7 @@ async function translateChunk(
       ],
       enable_thinking: false, // Qwen3 사고 모드 끄기 (지연 감소)
       n_predict: Math.min(1536, 64 + src.length * 3),
-      temperature: 0.2,
+      temperature: partOfLonger ? 0.1 : 0.2,
       top_k: 20,
       top_p: 0.8,
       penalty_repeat: 1.05,
@@ -93,7 +96,7 @@ function clean(s: string) {
   return s.replace(/<think>[\s\S]*?<\/think>/g, '').replace(/<think>[\s\S]*$/, '').trim();
 }
 
-const MAX_CHUNK = 350; // 글자 수 기준 한 번에 번역할 최대 길이
+const MAX_CHUNK = 180; // 글자 수 기준 한 번에 번역할 최대 길이
 
 /** 긴 글을 문단 → 문장 단위로 잘라 MAX_CHUNK 이하 조각으로 만든다. 줄바꿈은 보존한다. */
 export function splitForTranslation(text: string): { piece: string; sep: string }[] {
@@ -146,12 +149,12 @@ export async function translate(
 
   const started = Date.now();
   let done = '';
-  let ctxHistory = history;
+  let ctxHistory: { source: string; target: string }[] = [];
   for (const { piece, sep } of chunks) {
-    const r = await translateChunk(piece, from, to, (t) => onPartial?.(done + t), ctxHistory);
+    const r = await translateChunk(piece, from, to, (t) => onPartial?.(done + t), ctxHistory, true);
     done += r.text + (to === 'ja' && sep === ' ' ? '' : sep);
-    // 바로 앞 조각을 문맥으로 넘겨 이어지는 글의 말투·지시어를 맞춘다
-    ctxHistory = [{ source: piece, target: r.text }];
+    // 바로 앞 두 조각을 문맥으로 넘겨 이어지는 글의 말투·지시어·이름을 맞춘다 (최신이 앞)
+    ctxHistory = [{ source: piece, target: r.text }, ...ctxHistory].slice(0, 2);
     onPartial?.(done);
   }
   return { text: done.trim(), ms: Date.now() - started };

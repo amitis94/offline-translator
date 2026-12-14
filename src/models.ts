@@ -25,6 +25,24 @@ export const MODELS: ModelSpec[] = [
     fileName: 'ggml-base-q5_1.bin',
   },
   {
+    id: 'whisper-small-q5',
+    kind: 'asr',
+    label: 'Whisper small (다국어, q5_1)',
+    license: 'MIT',
+    sizeMB: 190,
+    url: 'https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-small-q5_1.bin',
+    fileName: 'ggml-small-q5_1.bin',
+  },
+  {
+    id: 'whisper-turbo-q5',
+    kind: 'asr',
+    label: 'Whisper large-v3-turbo (q5_0, 고정확도)',
+    license: 'MIT',
+    sizeMB: 574,
+    url: 'https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-large-v3-turbo-q5_0.bin',
+    fileName: 'ggml-large-v3-turbo-q5_0.bin',
+  },
+  {
     id: 'qwen3-1.7b-q4',
     kind: 'mt',
     label: 'Qwen3 1.7B (Q4_K_M)',
@@ -95,4 +113,19 @@ export async function downloadModel(
 
 export async function deleteModel(m: ModelSpec) {
   await Legacy.deleteAsync(modelUri(m), { idempotent: true });
+}
+
+// 마지막으로 고른 모델을 기억해 다음 실행 때 그대로 쓴다
+const settingsUri = () => `${Paths.document.uri.replace(/\/?$/, '/')}settings.json`;
+
+export async function loadSettings(): Promise<{ asrId?: string; mtId?: string }> {
+  try {
+    return JSON.parse(await Legacy.readAsStringAsync(settingsUri()));
+  } catch {
+    return {};
+  }
+}
+
+export async function saveSettings(s: { asrId: string; mtId: string }) {
+  await Legacy.writeAsStringAsync(settingsUri(), JSON.stringify(s)).catch(() => {});
 }

@@ -6,10 +6,14 @@ import type { Lang } from './languages';
 
 const SAMPLE_RATE = 16000;
 let whisper: WhisperContext | null = null;
+let loadedPath = '';
 
 export async function loadAsr(modelPath: string) {
-  if (whisper) return whisper;
+  if (whisper && loadedPath === modelPath) return whisper;
+  if (whisper) await whisper.release();
+  whisper = null;
   whisper = await initWhisper({ filePath: modelPath, useGpu: Platform.OS === 'ios' });
+  loadedPath = modelPath;
   return whisper;
 }
 
