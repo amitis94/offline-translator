@@ -13,7 +13,7 @@
 |---|---|---|
 | 앱 | React Native 0.88 + Expo SDK 58 (개발 빌드) | |
 | 음성 인식 | whisper.cpp (`whisper.rn`) | Whisper base q5_1, 57MB (MIT) |
-| 번역 | llama.cpp (`llama.rn`) | Qwen3-1.7B Q4_K_M, 1.28GB (Apache-2.0) 기본 / Gemma 3 1B Q4_K_M, 806MB (저사양) / 고사양 비교용: Gemma 4 E2B 3.2GB, Qwen3 4B 2.5GB (모두 Apache-2.0) |
+| 번역 | llama.cpp (`llama.rn`) | Qwen3-1.7B Q4_K_M, 1.28GB (Apache-2.0) 기본 / 고사양 비교용: Gemma 4 E2B 3.2GB, Qwen3 4B 2.5GB (모두 Apache-2.0) |
 | 음성 출력 | OS 내장 TTS (`expo-speech`) | 기기에 한·일·영 음성 데이터 필요 |
 
 타깃: 2024년 엔트리급 (예: 갤럭시 A15/A25, RAM 4~6GB / iPhone SE 3, RAM 4GB). iOS 16.4 이상, Android 8.0(API 26) 이상, arm64.

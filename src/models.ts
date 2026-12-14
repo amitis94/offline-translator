@@ -34,15 +34,6 @@ export const MODELS: ModelSpec[] = [
     fileName: 'Qwen3-1.7B-Q4_K_M.gguf',
   },
   {
-    id: 'gemma3-1b-q4',
-    kind: 'mt',
-    label: 'Gemma 3 1B (Q4_K_M, 저사양용)',
-    license: 'Gemma Terms of Use',
-    sizeMB: 806,
-    url: 'https://huggingface.co/bartowski/google_gemma-3-1b-it-GGUF/resolve/main/google_gemma-3-1b-it-Q4_K_M.gguf?download=true',
-    fileName: 'gemma-3-1b-it-Q4_K_M.gguf',
-  },
-  {
     id: 'gemma4-e2b-q4',
     kind: 'mt',
     label: 'Gemma 4 E2B (Q4_K_M, 고품질·고사양)',
