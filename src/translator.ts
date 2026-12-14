@@ -38,11 +38,19 @@ export async function translate(
   from: Lang,
   to: Lang,
   onPartial?: (soFar: string) => void,
+  history: { source: string; target: string }[] = [],
 ): Promise<TranslateResult> {
   if (!ctx) throw new Error('번역 모델이 아직 로드되지 않았습니다');
   const src = text.trim();
   if (!src) return { text: '', ms: 0 };
   if (from === to) return { text: src, ms: 0 };
+
+  // 직전 대화 몇 턴을 참고용으로 넣어 말투·지시어·생략된 주어를 자연스럽게 맞춘다
+  const recent = history.slice(0, 3).reverse();
+  const context = recent.length
+    ? '\n\nRecent conversation (for context only, do not translate it again):\n' +
+      recent.map((h) => `- ${h.source} => ${h.target}`).join('\n')
+    : '';
 
   const started = Date.now();
   let acc = '';
@@ -54,7 +62,9 @@ export async function translate(
           content:
             `You are a professional ${LANGS[from].english}-to-${LANGS[to].english} translator. ` +
             `Translate the user's message into natural ${LANGS[to].english}. ` +
-            'Output only the translation. Do not explain, do not add notes, do not answer questions in the text.',
+            'This is a spoken, face-to-face conversation between friends: keep the tone natural and conversational. ' +
+            'Output only the translation. Do not explain, do not add notes, do not answer questions in the text.' +
+            context,
         },
         { role: 'user', content: src },
       ],

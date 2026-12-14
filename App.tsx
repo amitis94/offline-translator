@@ -47,6 +47,8 @@ export default function App() {
   const [recFor, setRecFor] = useState<Lang | null>(null);
   const [autoSpeak, setAutoSpeak] = useState(true);
   const busyRef = useRef(false);
+  const entriesRef = useRef<Entry[]>([]);
+  entriesRef.current = entries;
 
   const asrModel = MODELS.find((m) => m.id === DEFAULT_ASR)!;
   const mtModel = MODELS.find((m) => m.id === mtId)!;
@@ -94,11 +96,14 @@ export default function App() {
 
   const runTranslation = async (source: string, from: Lang, to: Lang, asrMs?: number) => {
     const id = `${Date.now()}`;
+    const history = entriesRef.current
+      .filter((e) => !e.pending && e.target && !e.target.startsWith('⚠️'))
+      .map((e) => ({ source: e.source, target: e.target }));
     setEntries((es) => [{ id, from, to, source, target: '', asrMs, pending: true }, ...es]);
     const update = (patch: Partial<Entry>) =>
       setEntries((es) => es.map((e) => (e.id === id ? { ...e, ...patch } : e)));
     try {
-      const r = await translate(source, from, to, (t) => update({ target: t }));
+      const r = await translate(source, from, to, (t) => update({ target: t }), history);
       update({ target: r.text, mtMs: r.ms, pending: false });
       if (autoSpeak && r.text) Speech.speak(r.text, { language: LANGS[to].tts });
     } catch (e: any) {
