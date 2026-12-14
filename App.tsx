@@ -16,6 +16,8 @@ import {
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { speak, stopSpeaking, warmUpTts } from './src/tts';
+import { DICT_SIZE_MB, downloadDict, isDictReady, preloadFurigana } from './src/furigana';
+import { RubyText } from './src/RubyText';
 import { DEFAULT_ASR, DEFAULT_MT, MODELS, downloadModel, isDownloaded, modelUri, type ModelSpec } from './src/models';
 import { LANGS, LANG_ORDER, type Lang } from './src/languages';
 import { loadTranslator, translate, unloadTranslator } from './src/translator';
@@ -59,6 +61,9 @@ function Main() {
   const [recFor, setRecFor] = useState<Lang | null>(null);
   const [autoSpeak, setAutoSpeak] = useState(true);
   const [status, setStatus] = useState('');
+  const [furigana, setFurigana] = useState(true);
+  const [dictReady, setDictReady] = useState(false);
+  const [dictProgress, setDictProgress] = useState<number | null>(null);
   const busyRef = useRef(false);
   const entriesRef = useRef<Entry[]>([]);
   entriesRef.current = entries;
@@ -90,7 +95,23 @@ function Main() {
 
   useEffect(() => {
     warmUpTts();
+    isDictReady().then(setDictReady);
+    preloadFurigana();
   }, []);
+
+  const getDict = async () => {
+    setError('');
+    setDictProgress(0);
+    try {
+      await downloadDict(setDictProgress);
+      setDictReady(true);
+      preloadFurigana();
+    } catch (e: any) {
+      setError(String(e?.message ?? e));
+    } finally {
+      setDictProgress(null);
+    }
+  };
 
   // Android 뒤로 가기: 번역 화면 → 모델 화면, 모델 화면(이미 로드됨) → 번역 화면
   useEffect(() => {
@@ -243,7 +264,7 @@ function Main() {
 
         <Text style={s.section}>필요한 모델</Text>
         {needed.map((m) => (
-          <View key={m.id} style={s.row}>
+          <View key={m.id} style={[s.row, { marginHorizontal: 20 }]}>
             <Text style={[s.meta, { flex: 1 }]}>
               {m.label} ({m.sizeMB}MB)
             </Text>
@@ -258,6 +279,19 @@ function Main() {
             )}
           </View>
         ))}
+
+        <View style={[s.row, { marginHorizontal: 20 }]}>
+          <Text style={[s.meta, { flex: 1 }]}>일본어 후리가나 사전 ({DICT_SIZE_MB}MB, 선택)</Text>
+          {dictReady ? (
+            <Text style={s.ok}>준비됨</Text>
+          ) : dictProgress !== null ? (
+            <Text style={s.meta}>{Math.round(dictProgress * 100)}%</Text>
+          ) : (
+            <Pressable style={s.smallBtn} onPress={getDict}>
+              <Text style={s.smallBtnText}>받기</Text>
+            </Pressable>
+          )}
+        </View>
 
         {!!error && <Text style={s.err}>{error}</Text>}
 
@@ -309,7 +343,13 @@ function Main() {
             ✈︎ 오프라인 · {mtModel.label} <Text style={s.link}>모델 변경</Text>
           </Text>
         </Pressable>
-        <Text style={s.meta}>자동 읽기 </Text>
+        {dictReady && (
+          <>
+            <Text style={s.meta}>후리가나 </Text>
+            <Switch value={furigana} onValueChange={setFurigana} />
+          </>
+        )}
+        <Text style={s.meta}> 읽기 </Text>
         <Switch value={autoSpeak} onValueChange={setAutoSpeak} />
       </View>
 
@@ -325,10 +365,17 @@ function Main() {
         }
         renderItem={({ item }) => (
           <View style={[s.bubble, item.from === langB && s.bubbleB]}>
-            <Text style={s.srcText}>
-              {LANGS[item.from].label} · {item.source}
-            </Text>
-            <Text style={s.tgtText}>{item.target || '…'}</Text>
+            <Text style={s.srcText}>{LANGS[item.from].label}</Text>
+            {furigana && dictReady && item.from === 'ja' ? (
+              <RubyText text={item.source} style={s.srcText} />
+            ) : (
+              <Text style={s.srcText}>{item.source}</Text>
+            )}
+            {furigana && dictReady && item.to === 'ja' && !item.pending && item.target ? (
+              <RubyText text={item.target} style={s.tgtText} />
+            ) : (
+              <Text style={s.tgtText}>{item.target || '…'}</Text>
+            )}
             <View style={s.row}>
               <Text style={[s.meta, { flex: 1 }]}>
                 {item.asrMs !== undefined ? `인식 ${(item.asrMs / 1000).toFixed(1)}s · ` : ''}
