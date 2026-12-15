@@ -89,6 +89,32 @@ python 04_train.py                                # 본 학습
 ./05_gguf.sh out/merged out/gemma4-e2b-ko-lora-Q4_K_M.gguf
 ```
 
+## 외부 정답 데이터 형식 (Gemini 등으로 따로 만들 때)
+
+JSONL 한 줄에 한 쌍. UTF-8, 필드 이름은 그대로.
+
+```json
+{"src": "ja", "tgt": "ko", "style": "letter", "source": "それにしても、今年は早かったですね。", "target": "그나저나 올해는 빨리 지나갔네요."}
+{"src": "ko", "tgt": "ja", "style": "chat", "source": "내일 몇 시에 만날까?", "target": "明日何時に会う？"}
+```
+
+| 필드 | 값 | 설명 |
+|---|---|---|
+| `src`, `tgt` | `ko` `ja` `en` | 원문·번역 언어 |
+| `style` | `letter` / `chat` | `letter` = 편지·메신저·메일의 한 문단 (앱이 긴 글을 문단 단위로 번역할 때의 프롬프트로 학습), `chat` = 마주 보고 하는 한두 문장 |
+| `source` | 문자열 | 원문. `letter`는 한 문단(600자 이하), 줄바꿈 유지 |
+| `target` | 문자열 | 정답 번역만. 설명·괄호 주석·따옴표 없이 |
+| `id`, `note` | 선택 | 있으면 그대로 둔다 |
+
+만들 때 지켜 줄 것:
+- **비율**: 일→한 60~70% (그중 `letter` 절반 이상), 한→일 20%, 영어 포함 방향 10~15%. 총 5천~2만 쌍.
+- **말투 규칙은 앱과 같게**: です/ます → 해요체, 반말 → 반말, 〜さん → 〜 씨, 이모지·（笑）·숫자·URL은 그대로,
+  한국어 번역에 한자·가나를 남기지 않는다, 질문은 질문으로.
+- **평가 문장 금지**: 여행 300문장(`eval/testset/travel.tsv`)과 편지 원문은 넣지 않는다 (`03_build.py`가 한 번 더 걸러 냄).
+- 원문도 직접 생성한다면 편지 오류 유형(`eval/gemma4-letter-errors.md`)이 들어간 글을 많이 넣는다.
+
+넣는 법: 파일을 `train/data/`에 두고 `python 03_build.py --pairs data/gemini.jsonl [data/pairs.jsonl] --exclude letter_ja.txt`.
+
 ## 통과 기준 (앱에 넣을지)
 
 - 편지 chrF **62.3 → 64 이상** (두 번 실행 평균), 그리고

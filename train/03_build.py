@@ -1,9 +1,12 @@
 """3단계: 걸러 내고 학습/검증 세트로 나눈다. data/pairs.jsonl → data/train.jsonl, data/val.jsonl (messages 형식)
 
+외부에서 만든 정답(Gemini 등)도 --pairs 로 함께 넣을 수 있다. 형식은 README의 "외부 정답 데이터 형식" 참고.
+  python 03_build.py --pairs data/pairs.jsonl data/gemini.jsonl
+
 걸러 내는 기준: 다른 언어 문자가 섞임, 설명문 누출, 길이 비율 이상, 역번역 chrF 낮음(뜻이 바뀐 번역), 중복
 """
 import argparse, random, re
-from common import DATA, HANGUL, KANA_KANJI, norm, read_jsonl, write_jsonl
+from common import DATA, HANGUL, KANA_KANJI, LeakGuard, eval_sentences, norm, read_jsonl, write_jsonl
 from prompts import system_prompt
 
 LEAK = re.compile(r"(translation|translate|번역|翻訳|note:|참고:|\*\*)", re.I)
@@ -23,15 +26,30 @@ def ok(p, min_rt):
         return False
     lo, hi = RATIO[(s, t)]
     r = len(norm(out)) / max(1, len(norm(p["source"])))
-    return lo <= r <= hi and p["rt_chrf"] >= min_rt
+    # 외부 정답에는 역번역 점수가 없을 수 있다 (없으면 이 기준은 건너뛴다)
+    return lo <= r <= hi and p.get("rt_chrf", 100) >= min_rt
+
+
+def load(paths):
+    rows = []
+    for path in paths:
+        for i, p in enumerate(read_jsonl(path)):
+            if "letter" not in p:  # 외부 형식: style = "letter" | "chat"
+                p["letter"] = p.get("style") == "letter"
+            p.setdefault("id", f"{path}:{i}")
+            rows.append(p)
+    return rows
 
 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--min-rt", type=float, default=35, help="역번역 chrF 최소값 (35~45 사이에서 조절)")
     ap.add_argument("--val", type=int, default=300)
+    ap.add_argument("--pairs", nargs="+", default=[str(DATA / "pairs.jsonl")])
+    ap.add_argument("--exclude", nargs="*", default=[], help="평가용 원문 파일 (편지 원문 등)")
     a = ap.parse_args()
-    pairs = read_jsonl(DATA / "pairs.jsonl")
+    guard = LeakGuard(eval_sentences(a.exclude))
+    pairs = [p for p in load(a.pairs) if not guard.leaks(p["source"]) and not guard.leaks(p["target"])]
     seen, keep = set(), []
     for p in pairs:
         k = (p["src"], p["tgt"], norm(p["source"]))
