@@ -52,11 +52,13 @@ def main():
     ap.add_argument("--api", default="http://localhost:8000/v1")
     ap.add_argument("--teacher", default="google/gemma-4-31B-it")
     ap.add_argument("--workers", type=int, default=64)
+    ap.add_argument("--sources", nargs="+", default=[str(DATA / "sources.jsonl")],
+                    help="원문 파일들 (번역 없는 편지: data/letters_untranslated.jsonl 추가)")
     a = ap.parse_args()
     client = OpenAI(base_url=a.api, api_key="x")
     chrf = CHRF()
     rng = random.Random(7)
-    jobs = [(r, t) for r in read_jsonl(DATA / "sources.jsonl") for t in directions(r, rng)]
+    jobs = [(r, t) for f in a.sources for r in read_jsonl(f) for t in directions(r, rng)]
     out_p = DATA / "pairs.jsonl"
     done = {(x["id"], x["tgt"]) for x in read_jsonl(out_p)} if out_p.exists() else set()
     jobs = [j for j in jobs if (j[0]["id"], j[1]) not in done]

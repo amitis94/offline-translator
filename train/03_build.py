@@ -32,12 +32,16 @@ def ok(p, min_rt):
 
 def load(paths):
     rows = []
-    for path in paths:
-        for i, p in enumerate(read_jsonl(path)):
-            if "letter" not in p:  # 외부 형식: style = "letter" | "chat"
-                p["letter"] = p.get("style") == "letter"
-            p.setdefault("id", f"{path}:{i}")
-            rows.append(p)
+    for spec in paths:
+        path, _, rep = spec.partition(":")  # "data/letters.jsonl:3" = 3번 넣어 비중을 높인다
+        base = read_jsonl(path)
+        for r in range(int(rep or 1)):
+            for i, p in enumerate(base):
+                p = dict(p, rep=r)
+                if "letter" not in p:  # 외부 형식: style = "letter" | "chat"
+                    p["letter"] = p.get("style") == "letter"
+                p.setdefault("id", f"{path}:{i}")
+                rows.append(p)
     return rows
 
 
@@ -52,7 +56,7 @@ def main():
     pairs = [p for p in load(a.pairs) if not guard.leaks(p["source"]) and not guard.leaks(p["target"])]
     seen, keep = set(), []
     for p in pairs:
-        k = (p["src"], p["tgt"], norm(p["source"]))
+        k = (p["src"], p["tgt"], norm(p["source"]), p.get("rep", 0))
         if k not in seen and ok(p, a.min_rt):
             seen.add(k)
             keep.append(p)
@@ -60,14 +64,20 @@ def main():
     for d in sorted({(p['src'], p['tgt']) for p in keep}):
         print(" ", "-".join(d), sum((p["src"], p["tgt"]) == d for p in keep))
     random.Random(1).shuffle(keep)
-    rows = [{"messages": [
+    # 검증 세트는 한 번만 들어간 원본에서 고르고, 반복으로 넣은 사본은 학습에서도 뺀다
+    key = lambda p: (p["src"], p["tgt"], norm(p["source"]))
+    val_keys = {key(p) for p in keep if p.get("rep", 0) == 0}
+    val_keys = set(list(dict.fromkeys(key(p) for p in keep if key(p) in val_keys))[:a.val])
+    msg = lambda p: {"messages": [
         {"role": "system", "content": system_prompt(p["src"], p["tgt"], p["source"], p["letter"])},
         {"role": "user", "content": p["source"]},
-        {"role": "assistant", "content": p["target"]}]} for p in keep]
-    write_jsonl(DATA / "val.jsonl", rows[:a.val])
-    write_jsonl(DATA / "train.jsonl", rows[a.val:])
+        {"role": "assistant", "content": p["target"]}]}
+    val = [msg(p) for p in keep if key(p) in val_keys and p.get("rep", 0) == 0]
+    train = [msg(p) for p in keep if key(p) not in val_keys]
+    write_jsonl(DATA / "val.jsonl", val)
+    write_jsonl(DATA / "train.jsonl", train)
     write_jsonl(DATA / "rejected_sample.jsonl", [p for p in pairs if not ok(p, a.min_rt)][:200])
-    print("train", len(rows) - a.val, "val", a.val)
+    print("train", len(train), "val", len(val))
 
 
 if __name__ == "__main__":

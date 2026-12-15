@@ -89,6 +89,26 @@ python 04_train.py                                # 본 학습
 ./05_gguf.sh out/merged out/gemma4-e2b-ko-lora-Q4_K_M.gguf
 ```
 
+## 직접 주고받은 편지로 만들기 (가장 우선)
+
+앱이 실제로 번역할 글과 같은 종류라 양이 적어도 효과가 가장 크다. **개인 편지이므로 저장소·공유 폴더에 올리지 않는다**
+(`train/letters/`, `train/data/`는 `.gitignore`에 있음). 학습하는 PC, 또는 클라우드 서버 디스크에 직접 올린다.
+
+```
+train/letters/
+  001_src.ja.txt  001_tgt.ko.txt   ← 친구가 일본어로 쓴 편지 + 내 한국어 번역
+  002_src.ko.txt  002_tgt.ja.txt   ← 내가 한국어로 쓰고 일본어로 옮겨 보낸 편지
+  003_src.ja.txt                   ← 번역 안 한 편지는 원문만 (선생 모델이 정답을 만든다)
+```
+- `src` = 처음 쓴 글, `tgt` = 번역. 텍스트(.txt, UTF-8). 문단은 빈 줄로 나누고, 원문과 번역의 문단 수를 맞추면 문단끼리 짝을 짓는다.
+- `python 00_letters.py letters/ --holdout 6 --holdout-ids <지금 평가에 쓰는 편지 번호>`
+  → 6통은 평가용으로 떼어 `data/letters_holdout/`에 두고 학습에서 뺀다. 나머지는 `data/letters.jsonl`.
+- 번역 안 한 편지: `python 02_translate.py --sources data/sources.jsonl data/letters_untranslated.jsonl`
+- 합치기: `python 03_build.py --pairs data/letters.jsonl:3 data/pairs.jsonl --exclude data/letters_holdout.txt`
+  (`:3` = 편지 쌍을 3번 넣어 비중을 높인다. 편지 50통 ≈ 문단 300~500쌍이라 그대로면 전체의 3% 정도라서.)
+- 평가: 떼어 둔 6통을 지금 편지 평가와 같은 방식(chrF, 정답 = 내 번역)으로 채점한다. 내 번역이 의역이 많으면 점수 절대값보다
+  학습 전후 차이를 본다.
+
 ## 외부 정답 데이터 형식 (Gemini 등으로 따로 만들 때)
 
 JSONL 한 줄에 한 쌍. UTF-8, 필드 이름은 그대로.
