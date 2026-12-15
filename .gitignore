@@ -40,3 +40,6 @@ yarn-error.*
 /ios
 /android
 eval/engine/
+train/data/
+train/out/
+train/llama.cpp/
