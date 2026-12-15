@@ -69,6 +69,10 @@ type JaEntry = { ja: string[]; ko: string; en: string };
 const JA_GLOSSARY: JaEntry[] = [
   // 흔한데 작은 모델이 한자 읽기로 잘못 옮기는 낱말
   { ja: ['景色'], ko: '풍경 / 경치', en: 'scenery' },
+  { ja: ['中々', 'なかなか'], ko: '꽤 / 좀처럼 (부정문)', en: 'quite / hardly' },
+  { ja: ['半ば'], ko: '중순 / 중반', en: 'the middle of' },
+  { ja: ['気温'], ko: '기온', en: 'temperature' },
+  { ja: ['あざ'], ko: '멍', en: 'bruise' },
   { ja: ['過ごし', '過ごす', '過ごせ'], ko: '지내다 (보내다)', en: 'spend time' },
   { ja: ['平穏'], ko: '평온', en: 'calm, peaceful' },
   { ja: ['慌ただし'], ko: '분주하다 / 정신없다', en: 'busy, hectic' },

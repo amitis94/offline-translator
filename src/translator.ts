@@ -199,7 +199,7 @@ function clean(s: string) {
   return s.replace(/<think>[\s\S]*?<\/think>/g, '').replace(/<think>[\s\S]*$/, '').trim();
 }
 
-const MAX_CHUNK = 150; // 글자 수 기준 한 번에 번역할 최대 길이
+const MAX_CHUNK = 400; // 한 줄은 웬만하면 나누지 않는다 (나누면 앞부분을 다시 번역해 문장이 겹치는 일이 잦았다)
 
 /** 긴 글을 문단 → 문장 단위로 잘라 MAX_CHUNK 이하 조각으로 만든다. 줄바꿈은 보존한다. */
 /**
