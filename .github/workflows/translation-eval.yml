@@ -14,6 +14,12 @@ on:
       baseline:
         description: '비교할 이전 평가 실행 번호 (비우면 비교 안 함)'
         default: ''
+      model_id:
+        description: 'src/models.ts 의 번역 모델 id (비우면 앱 기본 DEFAULT_MT)'
+        default: ''
+      model_url:
+        description: '후보 모델 비교용: gguf 직접 주소 (주면 model_id 보다 우선, 앱 설정은 그대로)'
+        default: ''
   push:
     paths:
       - 'src/translator.ts'
@@ -27,7 +33,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: translation-eval-${{ github.ref }}
+  group: translation-eval-${{ github.ref }}-${{ inputs.model_url || inputs.model_id || 'default' }}
   cancel-in-progress: true
 
 env:
@@ -69,6 +75,9 @@ jobs:
           node-version: 22
       - name: 앱 기본 번역 모델 확인
         id: model
+        env:
+          EVAL_MODEL_ID: ${{ inputs.model_id }}
+          EVAL_MODEL_URL: ${{ inputs.model_url }}
         run: node eval/model-info.mjs >> "$GITHUB_OUTPUT"
       - name: 모델 캐시
         uses: actions/cache@v4
@@ -126,7 +135,7 @@ jobs:
       - name: 채점
         run: |
           python eval/score.py out/*.jsonl --out report \
-            --title "run ${{ github.run_number }} · ${GITHUB_REF_NAME} · ${GITHUB_SHA::7}" \
+            --title "run ${{ github.run_number }} · ${GITHUB_REF_NAME} · ${GITHUB_SHA::7} · ${{ inputs.model_url || inputs.model_id || 'default model' }}" \
             $( [ -f baseline.json ] && echo --baseline baseline.json )
           cat report/report.md >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
