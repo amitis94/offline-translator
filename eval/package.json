@@ -1,0 +1,15 @@
+{
+  "name": "offline-translator-eval",
+  "private": true,
+  "description": "앱 번역 코드를 PC에서 그대로 돌려 여행 상황 테스트셋으로 채점하는 하네스 (앱 빌드와 별개)",
+  "scripts": {
+    "build": "node build.mjs",
+    "run": "node dist/run.cjs"
+  },
+  "dependencies": {
+    "@fugood/llama.node": "1.8.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.0"
+  }
+}

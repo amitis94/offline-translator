@@ -1,0 +1,301 @@
+id	level	scene	origin	split	ko	ja	en	keys
+L1-001	1	shop	ko	dev	이 가방 얼마예요?	このかばんはいくらですか？	How much is this bag?	ja=いくら
+L1-002	1	shop	ko	dev	이걸로 주세요.	これをください。	I'll take this one.	
+L1-003	1	shop	ko	dev	카드로 계산할게요.	カードで払います。	I'll pay by card.	ja=カード
+L1-004	1	shop	ko	dev	현금으로 할게요.	現金で払います。	I'll pay in cash.	ja=現金
+L1-005	1	shop	ko	test	봉투 필요 없어요.	袋はいりません。	I don't need a bag.	ja=袋
+L1-006	1	shop	ja	dev	봉투 필요하세요?	袋はご利用ですか？	Would you like a bag?	ko=봉투/봉지
+L1-007	1	shop	ja	dev	데워 드릴까요?	温めますか？	Shall I heat it up?	ko=데워/데울/데우
+L1-008	1	shop	ja	dev	포인트 카드 있으세요?	ポイントカードはお持ちですか？	Do you have a point card?	ko=포인트
+L1-009	1	shop	ko	dev	영수증 주세요.	レシートをください。	Receipt, please.	ja=レシート/領収書
+L1-010	1	shop	ko	test	이거 있어요?	これはありますか？	Do you have this?	
+L1-011	1	shop	ko	dev	좀 더 싼 거 있어요?	もう少し安いのはありますか？	Do you have anything cheaper?	ja=安い
+L1-012	1	shop	ko	dev	입어 봐도 돼요?	試着してもいいですか？	Can I try it on?	ja=試着
+L1-013	1	shop	ja	dev	젓가락 넣어 드릴까요?	お箸はおつけしますか？	Would you like chopsticks?	ko=젓가락
+L1-014	1	shop	ko	dev	면세 돼요?	免税できますか？	Is it tax-free?	ja=免税
+L1-015	1	shop	ja	test	면세하려면 여권이 필요합니다.	免税にはパスポートが必要です。	You need your passport for tax-free.	ko=여권;ko=면세
+L1-016	1	food	ko	dev	두 명이에요.	二人です。	Two people.	ja=二人/2人/２人/ふたり
+L1-017	1	food	ja	dev	몇 분이세요?	何名様ですか？	How many people?	ko=몇 분/몇 명
+L1-018	1	food	ko	dev	메뉴 주세요.	メニューをください。	Menu, please.	ja=メニュー
+L1-019	1	food	ko	dev	한국어 메뉴 있어요?	韓国語のメニューはありますか？	Do you have a Korean menu?	ja=韓国語;ja=メニュー
+L1-020	1	food	ko	test	물 주세요.	お水をください。	Water, please.	ja=水
+L1-021	1	food	ko	dev	이거 하나 주세요.	これを一つください。	One of these, please.	ja=一つ/1つ/ひとつ/１つ
+L1-022	1	food	ko	dev	계산해 주세요.	お会計をお願いします。	Check, please.	ja=会計/勘定
+L1-023	1	food	ko	dev	맛있어요!	おいしいです！	It's delicious!	ja=おいし/美味し
+L1-024	1	food	ja	dev	주문하시겠어요?	ご注文はお決まりですか？	Are you ready to order?	ko=주문
+L1-025	1	food	ja	test	잠시만 기다려 주세요.	少々お待ちください。	Please wait a moment.	ko=기다
+L1-026	1	food	ko	dev	맥주 두 잔 주세요.	ビールを二つください。	Two beers, please.	ja=ビール
+L1-027	1	food	ko	dev	매워요?	辛いですか？	Is it spicy?	ja=辛い
+L1-028	1	food	ko	dev	포장해 주세요.	持ち帰りでお願いします。	To go, please.	ja=持ち帰り/テイクアウト/包ん
+L1-029	1	food	ja	dev	드시고 가세요?	店内でお召し上がりですか？	For here?	ko=드시고/드실/먹고 가/드시겠
+L1-030	1	food	ko	test	잘 먹었습니다.	ごちそうさまでした。	Thank you for the meal.	ja=ごちそうさま/ご馳走様
+L1-031	1	food	ko	dev	앞접시 주세요.	取り皿をください。	Could I have a small plate?	ja=取り皿/小皿
+L1-032	1	food	ja	dev	마지막 주문입니다.	ラストオーダーです。	It's last order.	ko=마지막 주문/라스트 오더/라스트오더
+L1-033	1	transit	ko	dev	역이 어디예요?	駅はどこですか？	Where is the station?	ja=駅
+L1-034	1	transit	ko	dev	이 전철 신주쿠 가요?	この電車は新宿に行きますか？	Does this train go to Shinjuku?	ja=新宿
+L1-035	1	transit	ko	test	표는 어디서 사요?	切符はどこで買えますか？	Where can I buy a ticket?	ja=切符/チケット
+L1-036	1	transit	ko	dev	여기 세워 주세요.	ここで止めてください。	Please stop here.	ja=止め/停め
+L1-037	1	transit	ko	dev	이 주소로 가 주세요.	この住所までお願いします。	To this address, please.	ja=住所
+L1-038	1	transit	ko	dev	공항까지 얼마나 걸려요?	空港までどのくらいかかりますか？	How long does it take to the airport?	ja=空港
+L1-039	1	transit	ja	dev	다음은 시부야입니다.	次は渋谷です。	Next is Shibuya.	ko=시부야
+L1-040	1	transit	ko	test	몇 번 출구예요?	何番出口ですか？	Which exit number is it?	ja=出口
+L1-041	1	transit	ko	dev	버스 정류장 어디예요?	バス停はどこですか？	Where is the bus stop?	ja=バス停/バスの停留所/バス乗り場
+L1-042	1	transit	ja	dev	여기서 갈아타세요.	ここで乗り換えてください。	Please transfer here.	ko=갈아타/환승
+L1-043	1	transit	ko	dev	트렁크 열어 주세요.	トランクを開けてください。	Please open the trunk.	ja=トランク
+L1-044	1	transit	ko	dev	교통카드 충전하고 싶어요.	交通系ICカードをチャージしたいです。	I want to top up my transit card.	ja=チャージ
+L1-045	1	hotel	ko	test	체크인할게요.	チェックインをお願いします。	I'd like to check in.	ja=チェックイン
+L1-046	1	hotel	ko	dev	예약했어요.	予約しています。	I have a reservation.	ja=予約
+L1-047	1	hotel	ja	dev	성함을 알려 주세요.	お名前をお願いします。	Your name, please.	ko=성함/이름
+L1-048	1	hotel	ko	dev	짐 맡길 수 있어요?	荷物を預けられますか？	Can I leave my luggage?	ja=荷物;ja=預け
+L1-049	1	hotel	ko	dev	와이파이 비밀번호 뭐예요?	Wi-Fiのパスワードは何ですか？	What's the Wi-Fi password?	ja=パスワード
+L1-050	1	hotel	ko	test	체크아웃은 몇 시예요?	チェックアウトは何時ですか？	What time is check-out?	ja=チェックアウト
+L1-051	1	hotel	ja	dev	조식은 7시부터입니다.	朝食は7時からです。	Breakfast is from 7.	ko=7시;ko=조식/아침
+L1-052	1	hotel	ko	dev	수건 더 주세요.	タオルをもう少しください。	Could I have more towels?	ja=タオル
+L1-053	1	hotel	ko	dev	방이 너무 추워요.	部屋がとても寒いです。	The room is very cold.	ja=寒い
+L1-054	1	hotel	ja	dev	여기 방 열쇠입니다.	こちらがお部屋の鍵です。	Here is your room key.	ko=열쇠/키
+L1-055	1	direction	ko	test	여기가 어디예요?	ここはどこですか？	Where am I?	ja=ここ
+L1-056	1	direction	ko	dev	지도에서 가르쳐 주세요.	地図で教えてください。	Please show me on the map.	ja=地図
+L1-057	1	direction	ko	dev	걸어서 갈 수 있어요?	歩いて行けますか？	Can I walk there?	ja=歩
+L1-058	1	direction	ja	dev	쭉 직진하세요.	まっすぐ行ってください。	Go straight.	ko=직진/쭉/똑바로
+L1-059	1	direction	ja	dev	오른쪽으로 도세요.	右に曲がってください。	Turn right.	ko=오른쪽/우회전
+L1-060	1	direction	ja	test	두 번째 신호등에서 왼쪽이에요.	二つ目の信号を左です。	Turn left at the second traffic light.	ko=두 번째/2번째;ko=왼쪽/좌회전
+L1-061	1	direction	ko	dev	가까워요?	近いですか？	Is it close?	ja=近い
+L1-062	1	direction	ko	dev	편의점 어디 있어요?	コンビニはどこにありますか？	Where is a convenience store?	ja=コンビニ
+L1-063	1	direction	ja	dev	바로 저기예요.	すぐそこです。	It's right over there.	ko=바로
+L1-064	1	sight	ko	dev	사진 찍어도 돼요?	写真を撮ってもいいですか？	May I take photos?	ja=写真/撮影
+L1-065	1	sight	ja	test	여기는 촬영 금지입니다.	ここは撮影禁止です。	Photography is not allowed here.	ko=촬영/사진;ko=금지/안 됩니다
+L1-066	1	sight	ko	dev	입장료는 얼마예요?	入場料はいくらですか？	How much is the admission?	ja=入場料
+L1-067	1	sight	ko	dev	어른 두 장 주세요.	大人二枚ください。	Two adult tickets, please.	ja=大人
+L1-068	1	sight	ko	dev	몇 시에 닫아요?	何時に閉まりますか？	What time do you close?	ja=閉
+L1-069	1	sight	ja	dev	오늘은 휴관일입니다.	本日は休館日です。	We're closed today.	ko=휴관/쉬는 날/문을 닫
+L1-070	1	sight	ko	test	사진 좀 찍어 주시겠어요?	写真を撮っていただけますか？	Could you take a picture for me?	ja=写真
+L1-071	1	sight	ja	dev	신발을 벗어 주세요.	靴を脱いでください。	Please take off your shoes.	ko=신발
+L1-072	1	emergency	ko	dev	살려 주세요!	助けて！	Help!	ja=助け
+L1-073	1	emergency	ko	dev	경찰 불러 주세요.	警察を呼んでください。	Please call the police.	ja=警察
+L1-074	1	emergency	ko	dev	구급차 불러 주세요.	救急車を呼んでください。	Please call an ambulance.	ja=救急車
+L1-075	1	emergency	ko	test	지갑을 잃어버렸어요.	財布をなくしました。	I lost my wallet.	ja=財布
+L1-076	1	emergency	ko	dev	여권을 잃어버렸어요.	パスポートをなくしました。	I lost my passport.	ja=パスポート
+L1-077	1	emergency	ko	dev	머리가 아파요.	頭が痛いです。	I have a headache.	ja=頭;ja=痛
+L1-078	1	emergency	ko	dev	열이 있어요.	熱があります。	I have a fever.	ja=熱
+L1-079	1	emergency	ko	dev	감기약 있어요?	風邪薬はありますか？	Do you have cold medicine?	ja=風邪薬/かぜ薬
+L1-080	1	emergency	ja	test	괜찮으세요?	大丈夫ですか？	Are you okay?	ko=괜찮
+L1-081	1	emergency	ko	dev	길을 잃었어요.	道に迷いました。	I'm lost.	ja=迷
+L1-082	1	emergency	ko	dev	병원 어디예요?	病院はどこですか？	Where is the hospital?	ja=病院
+L1-083	1	emergency	ko	dev	알레르기가 있어요.	アレルギーがあります。	I have an allergy.	ja=アレルギー
+L1-084	1	talk	ko	dev	감사합니다.	ありがとうございます。	Thank you.	ja=ありがとう
+L1-085	1	talk	ko	test	죄송합니다.	すみません。	I'm sorry.	ja=すみません/申し訳/ごめん
+L1-086	1	talk	ko	dev	일본어 못해요.	日本語が話せません。	I can't speak Japanese.	ja=日本語
+L1-087	1	talk	ko	dev	한국 사람이에요.	韓国人です。	I'm Korean.	ja=韓国人
+L1-088	1	talk	ko	dev	영어 할 줄 아세요?	英語は話せますか？	Do you speak English?	ja=英語
+L1-089	1	talk	ko	dev	잘 모르겠어요.	よく分かりません。	I don't really understand.	ja=分かりません/わかりません/分からない/わからない
+L1-090	1	talk	ko	test	여기 써 주세요.	ここに書いてください。	Please write it here.	ja=書
+L1-091	1	talk	ja	dev	한 번 더 말씀해 주세요.	もう一度お願いします。	Once more, please.	ko=한 번 더/다시
+L1-092	1	talk	ko	dev	네, 맞아요.	はい、そうです。	Yes, that's right.	
+L1-093	1	talk	ko	dev	아니요, 괜찮아요.	いいえ、大丈夫です。	No, I'm fine.	ja=大丈夫/結構
+L1-094	1	talk	ja	dev	어서 오세요.	いらっしゃいませ。	Welcome.	ko=어서 오세요
+L1-095	1	talk	ja	test	감사합니다.	ありがとうございました。	Thank you very much.	ko=감사/고맙
+L1-096	1	talk	ko	dev	안녕하세요.	こんにちは。	Hello.	ja=こんにちは
+L1-097	1	talk	ko	dev	이거 뭐예요?	これは何ですか？	What is this?	ja=何
+L1-098	1	food	ko	dev	추천 메뉴 뭐예요?	おすすめは何ですか？	What do you recommend?	ja=おすすめ/オススメ/お勧め
+L1-099	1	shop	ja	dev	현금만 됩니다.	現金のみです。	Cash only.	ko=현금
+L1-100	1	shop	ja	test	품절입니다.	売り切れです。	It's sold out.	ko=품절/매진/다 팔렸
+L2-001	2	shop	ko	dev	이거 다른 색깔도 있어요?	これの色違いはありますか？	Do you have this in a different color?	ja=色
+L2-002	2	shop	ko	dev	한 사이즈 큰 걸로 보여 주세요.	一つ大きいサイズを見せてください。	Please show me one size bigger.	ja=サイズ
+L2-003	2	shop	ko	dev	선물용으로 포장해 주실 수 있어요?	プレゼント用に包んでもらえますか？	Could you gift-wrap it?	ja=プレゼント/ギフト/贈り物/贈答;ja=包/ラッピング
+L2-004	2	shop	ja	dev	면세 수속은 저쪽 카운터에서 해 주세요.	免税の手続きはあちらのカウンターでお願いします。	Please do the tax-free procedure at that counter.	ko=면세;ko=카운터
+L2-005	2	shop	ja	test	5,000엔 이상 구매하시면 면세가 됩니다.	5,000円以上お買い上げで免税になります。	Purchases of 5,000 yen or more are tax-free.	ko=5,000/5000/오천;ko=면세
+L2-006	2	shop	ko	dev	이거 유통기한이 언제까지예요?	これの賞味期限はいつまでですか？	When does this expire?	ja=賞味期限/消費期限
+L2-007	2	shop	ko	dev	따로따로 포장해 주세요.	別々に包んでください。	Please wrap them separately.	ja=別々
+L2-008	2	shop	ja	dev	비닐봉지는 유료이고 한 장에 3엔입니다.	レジ袋は有料で、一枚3円です。	Plastic bags cost 3 yen each.	ko=유료;ko=3엔
+L2-009	2	shop	ko	dev	이 근처에 드럭스토어 있어요?	この近くにドラッグストアはありますか？	Is there a drugstore nearby?	ja=ドラッグストア/薬局
+L2-010	2	shop	ko	test	이 화장품 한국에서도 팔아요?	この化粧品は韓国でも売っていますか？	Is this cosmetic sold in Korea too?	ja=化粧品;ja=韓国
+L2-011	2	shop	ja	dev	이건 인기 상품이라 1인당 2개까지입니다.	こちらは人気商品なので、お一人様二点までです。	This is a popular item, so it's limited to two per person.	ko=2개/두 개;ko=인기
+L2-012	2	shop	ko	dev	카드 결제가 안 되는데 다시 한번 해 주시겠어요?	カードが通らないので、もう一度試してもらえますか？	My card didn't go through; could you try again?	ja=カード
+L2-013	2	shop	ko	dev	환불이나 교환은 가능한가요?	返品や交換はできますか？	Can I get a refund or an exchange?	ja=返品/返金/払い戻し;ja=交換
+L2-014	2	shop	ja	dev	영수증이 있으면 일주일 이내에 교환 가능합니다.	交換はレシートがあれば一週間以内なら可能です。	Exchanges are possible within a week if you have the receipt.	ko=영수증;ko=일주일/1주일;ko=교환
+L2-015	2	food	ko	test	예약 안 했는데 자리 있어요?	予約していないんですが、席はありますか？	I don't have a reservation; do you have a table?	ja=予約;ja=席
+L2-016	2	food	ja	dev	지금 만석이라 30분 정도 기다리셔야 합니다.	ただいま満席で、30分ほどお待ちいただきます。	We're full right now; it'll be about a 30-minute wait.	ko=30분;ko=만석/자리가 없/꽉
+L2-017	2	food	ko	dev	창가 자리로 앉을 수 있을까요?	窓側の席に座れますか？	Can we sit by the window?	ja=窓
+L2-018	2	food	ko	dev	고기 안 들어간 메뉴 있어요?	肉が入っていないメニューはありますか？	Do you have dishes without meat?	ja=肉
+L2-019	2	food	ko	dev	저는 새우 알레르기가 있어요.	私はエビアレルギーがあります。	I'm allergic to shrimp.	ja=エビ/海老;ja=アレルギー
+L2-020	2	food	ko	test	덜 맵게 해 주실 수 있어요?	辛さを控えめにしてもらえますか？	Could you make it less spicy?	ja=辛
+L2-021	2	food	ja	dev	식권을 먼저 구입해 주세요.	食券を先にお買い求めください。	Please buy a meal ticket first.	ko=식권
+L2-022	2	food	ja	dev	음료는 뭘로 하시겠어요?	お飲み物は何になさいますか？	What would you like to drink?	ko=음료/마실/음료수
+L2-023	2	food	ko	dev	이거랑 같은 걸로 하나 더 주세요.	これと同じものをもう一つください。	One more of the same, please.	ja=同じ
+L2-024	2	food	ko	dev	따로 계산해도 될까요?	別々に払ってもいいですか？	Can we pay separately?	ja=別々/別に/個別
+L2-025	2	food	ja	test	계산은 같이 하시겠어요?	お会計はご一緒でよろしいですか？	Will that be on one bill?	ko=계산/결제;ko=같이/함께/한꺼번
+L2-026	2	food	ko	dev	주문한 음식이 아직 안 나왔어요.	注文した料理がまだ来ていません。	The food I ordered hasn't come yet.	ja=注文;ja=まだ
+L2-027	2	food	ko	dev	이건 제가 주문한 게 아닌데요.	これは私が注文したものではないです。	This isn't what I ordered.	ja=注文
+L2-028	2	food	ja	dev	이거 뜨거우니까 조심하세요.	こちら、熱いのでお気をつけください。	This is hot, so please be careful.	ko=뜨거;ko=조심
+L2-029	2	food	ko	dev	고수는 빼 주세요.	パクチーは抜いてください。	No cilantro, please.	ja=パクチー/香菜/コリアンダー
+L2-030	2	food	ko	test	이 요리는 어떻게 먹는 거예요?	この料理はどうやって食べるんですか？	How do you eat this dish?	ja=食べ
+L2-031	2	food	ja	dev	리필은 무료입니다.	おかわりは無料です。	Refills are free.	ko=무료;ko=리필/더/추가
+L2-032	2	food	ja	dev	저희 가게는 카드를 쓸 수 없는데 괜찮으세요?	当店はカードが使えませんが、よろしいですか？	We don't accept cards; is that okay?	ko=카드
+L2-033	2	food	ko	dev	아이 의자 있어요?	子ども用の椅子はありますか？	Do you have a child's chair?	ja=子ども/子供/こども/キッズ/幼児;ja=椅子/いす/チェア
+L2-034	2	transit	ko	dev	교토역까지 가는 버스는 몇 번이에요?	京都駅まで行くバスは何番ですか？	Which bus number goes to Kyoto Station?	ja=京都駅;ja=何番
+L2-035	2	transit	ko	test	이 표로 신칸센 탈 수 있어요?	この切符で新幹線に乗れますか？	Can I ride the Shinkansen with this ticket?	ja=新幹線
+L2-036	2	transit	ja	dev	이 전철은 완행이라 급행으로 갈아타는 게 더 빨라요.	この電車は各駅停車なので、急行に乗り換えたほうが早いですよ。	This train stops at every station, so it's faster to transfer to an express.	ko=급행;ko=갈아타/환승
+L2-037	2	transit	ko	dev	마지막 전철은 몇 시에 있어요?	終電は何時ですか？	What time is the last train?	ja=終電/最終
+L2-038	2	transit	ja	dev	다음 역에서 내려서 3번 승강장에서 갈아타세요.	次の駅で降りて、3番線に乗り換えてください。	Get off at the next station and change to platform 3.	ko=3번;ko=다음 역
+L2-039	2	transit	ko	dev	표를 잘못 샀는데 바꿀 수 있어요?	切符を間違えて買ったんですが、変えられますか？	I bought the wrong ticket; can I change it?	ja=切符/チケット;ja=間違
+L2-040	2	transit	ko	test	짐이 많은데 트렁크에 넣어 주실 수 있어요?	荷物が多いので、トランクに入れてもらえますか？	I have a lot of luggage; could you put it in the trunk?	ja=荷物;ja=トランク
+L2-041	2	transit	ko	dev	공항까지 택시비가 대충 얼마 나와요?	空港までタクシー代はだいたいいくらですか？	Roughly how much is a taxi to the airport?	ja=タクシー;ja=空港
+L2-042	2	transit	ja	dev	사고 때문에 전철이 20분 정도 늦어지고 있습니다.	事故の影響で、電車が20分ほど遅れています。	Because of an accident, trains are running about 20 minutes late.	ko=20분;ko=사고
+L2-043	2	transit	ko	dev	지정석 두 장, 나란히 앉을 수 있게 해 주세요.	指定席を二枚、隣同士でお願いします。	Two reserved seats next to each other, please.	ja=指定席;ja=隣/並ん
+L2-044	2	transit	ko	dev	이 버스 오사카역에 서요?	このバスは大阪駅に止まりますか？	Does this bus stop at Osaka Station?	ja=大阪駅
+L2-045	2	transit	ja	test	요금은 내릴 때 내 주세요.	運賃は降りるときに払ってください。	Please pay the fare when you get off.	ko=요금;ko=내릴
+L2-046	2	transit	ko	dev	교통카드에 잔액이 부족하대요.	ICカードの残高が足りないと言われました。	I was told my transit card balance is insufficient.	ja=残高
+L2-047	2	transit	ko	dev	렌터카 반납은 어디서 해요?	レンタカーの返却はどこでしますか？	Where do I return the rental car?	ja=レンタカー;ja=返却/返
+L2-048	2	hotel	ko	dev	체크인 전에 짐을 맡겨도 될까요?	チェックインの前に荷物を預けてもいいですか？	Can I leave my bags before check-in?	ja=荷物;ja=預
+L2-049	2	hotel	ja	dev	체크인은 오후 3시부터입니다.	チェックインは午後3時からとなっております。	Check-in is from 3 p.m.	ko=3시;ko=오후
+L2-050	2	hotel	ko	test	방에 에어컨이 안 켜져요.	部屋のエアコンがつきません。	The air conditioner in my room won't turn on.	ja=エアコン
+L2-051	2	hotel	ko	dev	금연실로 바꿔 주실 수 있어요?	禁煙の部屋に変えてもらえますか？	Could you change me to a non-smoking room?	ja=禁煙
+L2-052	2	hotel	ko	dev	내일 아침 7시에 택시를 불러 주세요.	明日の朝7時にタクシーを呼んでください。	Please call a taxi for 7 a.m. tomorrow.	ja=7時;ja=タクシー
+L2-053	2	hotel	ja	dev	대욕장은 2층에 있습니다.	大浴場は2階にございます。	The large public bath is on the 2nd floor.	ko=2층;ko=욕장/목욕탕/욕탕
+L2-054	2	hotel	ja	dev	수건은 방에 준비되어 있습니다.	タオルはお部屋にご用意しております。	Towels are provided in your room.	ko=수건/타월
+L2-055	2	hotel	ko	test	근처에 코인 세탁소 있어요?	近くにコインランドリーはありますか？	Is there a coin laundry nearby?	ja=コインランドリー
+L2-056	2	hotel	ko	dev	하룻밤 더 묵을 수 있을까요?	もう一泊できますか？	Can I stay one more night?	ja=一泊/1泊
+L2-057	2	hotel	ko	dev	방 열쇠를 방 안에 두고 나왔어요.	部屋の中に鍵を置いたまま出てしまいました。	I left my key inside the room.	ja=鍵/キー
+L2-058	2	hotel	ja	dev	조식은 뷔페식이고 1층 레스토랑입니다.	朝食はバイキング形式で、1階のレストランです。	Breakfast is a buffet at the 1st-floor restaurant.	ko=뷔페;ko=1층
+L2-059	2	direction	ko	dev	여기서 금각사까지 어떻게 가면 돼요?	ここから金閣寺までどうやって行けばいいですか？	How do I get to Kinkaku-ji from here?	ja=金閣寺
+L2-060	2	direction	ja	test	이 길로 쭉 가다가 편의점 모퉁이에서 오른쪽이에요.	この道をまっすぐ行って、コンビニの角を右です。	Go straight along this road and turn right at the convenience store corner.	ko=편의점;ko=오른쪽/우회전
+L2-061	2	direction	ja	dev	걸어가면 15분 정도 걸려요.	歩くと15分くらいかかりますよ。	It takes about 15 minutes on foot.	ko=15분
+L2-062	2	direction	ko	dev	이 근처에 맛있는 라멘집 있어요?	この近くにおいしいラーメン屋はありますか？	Is there a good ramen shop nearby?	ja=ラーメン
+L2-063	2	direction	ko	dev	짐 보관할 코인로커 어디 있어요?	荷物を預けるコインロッカーはどこですか？	Where are the coin lockers for luggage?	ja=コインロッカー/ロッカー
+L2-064	2	sight	ja	dev	입장권은 자동 발매기에서 구입해 주세요.	入場券は自動券売機でお求めください。	Please buy admission tickets from the ticket machine.	ko=입장권/티켓;ko=발매기/자판기/판매기
+L2-065	2	sight	ko	test	학생 할인 있어요?	学生割引はありますか？	Is there a student discount?	ja=学生;ja=割引/学割
+L2-066	2	sight	ko	dev	한국어 음성 가이드 빌릴 수 있어요?	韓国語の音声ガイドを借りられますか？	Can I rent a Korean audio guide?	ja=韓国語;ja=ガイド
+L2-067	2	sight	ja	dev	여기서부터는 출입 금지입니다.	ここから先は立ち入り禁止です。	No entry beyond this point.	ko=출입 금지/들어갈 수 없/출입금지
+L2-068	2	sight	ko	dev	다음 투어는 몇 시에 시작해요?	次のツアーは何時に始まりますか？	What time does the next tour start?	ja=ツアー
+L2-069	2	sight	ja	dev	비 오는 날에는 정원을 관람할 수 없습니다.	雨の日は、庭園は見学できません。	The garden can't be visited on rainy days.	ko=정원;ko=비
+L2-070	2	sight	ko	test	이 근처에 경치 좋은 곳 추천해 주세요.	この近くで景色のいい場所を教えてください。	Please recommend a place with a nice view nearby.	ja=景色/眺め
+L2-071	2	sight	ja	dev	붐비니까 번호표를 받아 주세요.	混んでいるので、整理券をお取りください。	It's crowded, so please take a numbered ticket.	ko=번호표/정리권
+L2-072	2	sight	ko	dev	사진 찍을 때 플래시 써도 돼요?	写真を撮るときにフラッシュを使ってもいいですか？	Can I use the flash when taking photos?	ja=フラッシュ
+L2-073	2	emergency	ko	dev	근처에 24시간 하는 약국 있어요?	近くに24時間営業の薬局はありますか？	Is there a 24-hour pharmacy nearby?	ja=24時間;ja=薬局/ドラッグストア
+L2-074	2	emergency	ko	dev	어제부터 배가 아프고 설사를 해요.	昨日からお腹が痛くて、下痢をしています。	Since yesterday my stomach hurts and I have diarrhea.	ja=下痢;ja=お腹/腹
+L2-075	2	emergency	ja	test	이 약은 하루 세 번, 식후에 드세요.	この薬は一日三回、食後に飲んでください。	Take this medicine three times a day after meals.	ko=세 번/3번/3회;ko=식후
+L2-076	2	emergency	ko	dev	발목을 삐었는데 파스 있어요?	足首をひねったんですが、湿布はありますか？	I twisted my ankle; do you have a pain-relief patch?	ja=足首;ja=湿布
+L2-077	2	emergency	ko	dev	전철에 가방을 두고 내렸어요.	電車にかばんを忘れてしまいました。	I left my bag on the train.	ja=忘れ/置き;ja=かばん/鞄/バッグ
+L2-078	2	emergency	ja	dev	분실물 신고는 이 용지에 적어 주세요.	遺失物の届け出はこちらの用紙にご記入ください。	Please fill out this form to report a lost item.	ko=분실물;ko=용지/서류/양식
+L2-079	2	emergency	ko	dev	한국 대사관에 연락하고 싶어요.	韓国大使館に連絡したいです。	I want to contact the Korean embassy.	ja=大使館
+L2-080	2	emergency	ko	test	친구가 쓰러졌어요. 빨리 와 주세요!	友達が倒れました。早く来てください！	My friend collapsed. Please come quickly!	ja=倒れ
+L2-081	2	emergency	ja	dev	보험증 갖고 계세요?	保険証はお持ちですか？	Do you have your insurance card?	ko=보험
+L2-082	2	emergency	ko	dev	여행자 보험에 가입되어 있어요.	旅行保険に入っています。	I have travel insurance.	ja=保険
+L2-083	2	emergency	ko	dev	휴대폰을 택시에 두고 내린 것 같아요.	スマホをタクシーに忘れたみたいです。	I think I left my phone in the taxi.	ja=タクシー;ja=スマホ/携帯/電話
+L2-084	2	emergency	ja	dev	지진이 나면 테이블 밑에 숨으세요.	地震のときは、テーブルの下に隠れてください。	In an earthquake, take cover under a table.	ko=지진;ko=테이블/탁자/식탁
+L2-085	2	emergency	ja	test	대피소는 근처 초등학교입니다.	避難所は近くの小学校です。	The evacuation shelter is the nearby elementary school.	ko=대피소/피난소;ko=초등학교
+L2-086	2	talk	ko	dev	번역 앱으로 말해도 될까요?	翻訳アプリで話してもいいですか？	May I talk using a translation app?	ja=翻訳
+L2-087	2	talk	ko	dev	일본어를 잘 못해서 죄송해요.	日本語があまり話せなくてすみません。	Sorry, I can't speak Japanese well.	ja=日本語
+L2-088	2	talk	ko	dev	이거 일본어로 뭐라고 해요?	これは日本語で何と言いますか？	What is this called in Japanese?	ja=日本語
+L2-089	2	talk	ja	dev	어디에서 오셨어요?	どちらからいらっしゃいましたか？	Where are you from?	ko=오셨/왔
+L2-090	2	talk	ko	test	한국 서울에서 왔어요.	韓国のソウルから来ました。	I came from Seoul, Korea.	ja=ソウル
+L2-091	2	talk	ja	dev	일본은 처음이세요?	日本は初めてですか？	Is this your first time in Japan?	ko=처음
+L2-092	2	talk	ko	dev	일본은 세 번째예요.	日本は三回目です。	This is my third time in Japan.	ja=三回目/3回目/３回目/三度目
+L2-093	2	talk	ko	dev	와이파이 되는 곳 있을까요?	Wi-Fiが使える場所はありますか？	Is there somewhere with Wi-Fi?	ja=Wi-Fi/WiFi/ワイファイ/無線LAN
+L2-094	2	talk	ko	dev	휴대폰 충전할 수 있는 곳 있어요?	スマホを充電できる場所はありますか？	Is there somewhere I can charge my phone?	ja=充電
+L2-095	2	talk	ja	test	죄송하지만 가게 안에서는 촬영을 삼가 주세요.	恐れ入りますが、店内での撮影はご遠慮ください。	Excuse us, but please refrain from taking photos in the store.	ko=촬영/사진
+L2-096	2	talk	ja	dev	죄송합니다, 오늘 영업은 끝났습니다.	申し訳ございません、本日の営業は終了しました。	We're sorry, we're closed for today.	ko=영업;ko=끝/종료/마감
+L2-097	2	talk	ko	dev	몇 시까지 영업해요?	何時まで営業していますか？	Until what time are you open?	ja=営業/開いて/やって
+L2-098	2	talk	ja	dev	잠시 시간이 걸려도 괜찮으실까요?	少々お時間をいただいてもよろしいですか？	Would it be all right if this takes a little time?	ko=시간
+L2-099	2	talk	ko	dev	화장실 좀 써도 될까요?	トイレをお借りしてもいいですか？	May I use the restroom?	ja=トイレ/お手洗い
+L2-100	2	talk	ko	test	여기 앉아도 돼요?	ここに座ってもいいですか？	May I sit here?	ja=座
+L3-001	3	food	ko	dev	예약할 때 견과류 알레르기가 있다고 말씀드렸는데, 이 소스에 혹시 땅콩이 들어가 있는지 확인해 주실 수 있을까요?	予約のときにナッツアレルギーがあるとお伝えしたのですが、このソースにピーナッツが入っていないか確認していただけますか？	When I booked, I mentioned a nut allergy; could you check whether this sauce contains peanuts?	ja=ピーナッツ/落花生;ja=アレルギー;ja=確認
+L3-002	3	food	ja	dev	대단히 죄송하지만 예약 손님이 우선이라서, 카운터석이라도 괜찮으시겠어요?	誠に恐れ入りますが、ご予約のお客様が優先となりますので、カウンター席でもよろしいでしょうか？	We're very sorry, but guests with reservations have priority; would counter seats be all right?	ko=예약;ko=카운터
+L3-003	3	emergency	ko	dev	아이가 갑자기 열이 39도까지 올라서 그런데, 지금 진료 가능한 소아과가 근처에 있을까요?	子どもが急に39度まで熱が上がったので、今診てもらえる小児科は近くにありますか？	My child's fever suddenly went up to 39 degrees; is there a pediatric clinic nearby that can see us now?	ja=39;ja=小児科
+L3-004	3	shop	ja	dev	이 상품은 소모품이라서 면세로 사실 경우 일본 안에서는 개봉하지 말아 주세요.	こちらの商品は消耗品ですので、免税の場合は日本国内で開封されないようお願いいたします。	This item is a consumable, so if you buy it tax-free, please don't open it while in Japan.	ko=개봉/뜯;ko=면세
+L3-005	3	hotel	ko	test	원래 내일 아침 비행기였는데 태풍 때문에 결항돼서, 하루 더 묵어야 할 것 같아요. 같은 방으로 연장할 수 있을까요?	本当は明日の朝の飛行機だったんですが、台風で欠航になったので、もう一泊しなければならなさそうです。同じ部屋で延長できますか？	My flight was supposed to be tomorrow morning, but it was cancelled because of the typhoon, so I think I need one more night. Can I extend the same room?	ja=台風;ja=欠航;ja=延長
+L3-006	3	transit	ja	dev	대단히 죄송하지만, 현재 인명 사고로 전 노선 운행을 중단하고 있습니다. 운행 재개 시점은 아직 알 수 없습니다.	大変申し訳ございませんが、ただいま人身事故の影響で全線運転を見合わせております。運転再開の見込みは立っておりません。	We sincerely apologize, but due to an accident involving a person, service on all lines is suspended. There is no estimate yet for when service will resume.	ko=운행/운전/운항;ko=재개;ko=사고
+L3-007	3	emergency	ko	dev	지하철에서 지갑을 소매치기당한 것 같은데, 분실 신고서를 쓰려면 어디로 가야 하나요? 여행자 보험 청구 때문에 증명서가 필요해요.	地下鉄で財布をすられたみたいなんですが、届け出をするにはどこに行けばいいですか？旅行保険の請求のために証明書が必要なんです。	I think my wallet was pickpocketed on the subway. Where should I go to file a report? I need a certificate for my travel insurance claim.	ja=財布;ja=証明書;ja=保険
+L3-008	3	hotel	ja	dev	손님, 이 방은 다다미방이라 슬리퍼는 벗고 들어가 주세요.	お客様、こちらのお部屋は畳ですので、スリッパは脱いでお上がりください。	This room has tatami flooring, so please take off your slippers before stepping in.	ko=다다미;ko=슬리퍼
+L3-009	3	shop	ko	dev	이 셔츠를 어제 샀는데 집에 와서 보니까 얼룩이 있더라고요. 영수증은 여기 있는데 같은 사이즈로 교환 가능할까요?	このシャツを昨日買ったんですが、家で見たらシミがありました。レシートはここにありますが、同じサイズのものと交換できますか？	I bought this shirt yesterday, but when I got home I found a stain. Here's the receipt; can I exchange it for the same size?	ja=シミ/汚れ;ja=交換;ja=レシート/領収書
+L3-010	3	sight	ja	test	당일권은 매진되었지만, 내일 아침 9시부터 번호표를 나눠 드리니 일찍 줄을 서 주세요.	当日券は売り切れてしまいましたが、明日の朝9時から整理券を配布いたしますので、お早めにお並びください。	Same-day tickets are sold out, but numbered tickets will be handed out from 9 a.m. tomorrow, so please line up early.	ko=9시;ko=매진/품절/다 팔
+L3-011	3	transit	ko	dev	저희가 렌터카로 이동 중인데 타이어에 펑크가 난 것 같아요. 지금 위치는 고속도로 휴게소인데 어디에 연락하면 될까요?	私たちはレンタカーで移動中なんですが、タイヤがパンクしたみたいです。今いるのは高速道路のサービスエリアなんですが、どこに連絡すればいいですか？	We're driving a rental car and seem to have a flat tire. We're at a highway rest area; who should we contact?	ja=パンク;ja=サービスエリア/パーキングエリア/休憩所
+L3-012	3	food	ja	dev	죄송하지만 여기는 회원제 가게라서 소개가 없으신 분은 들어오실 수 없어요.	恐れ入りますが、こちらは会員制のお店でして、ご紹介のない方はご入店いただけないんです。	I'm sorry, but this is a members-only place, and we can't admit guests without an introduction.	ko=회원제;ko=소개
+L3-013	3	food	ko	dev	일행 중 한 명이 채식주의자라서 그런데, 육수에 고기나 생선이 들어가지 않은 메뉴가 있는지 알려 주실 수 있나요?	連れの一人がベジタリアンなので、出汁に肉や魚が使われていないメニューがあるか教えていただけますか？	One of our group is vegetarian; could you tell us whether any dishes have broth without meat or fish?	ja=ベジタリアン/菜食;ja=出汁/だし/スープ
+L3-014	3	food	ja	dev	오늘은 대관이라 일반 손님은 이용하실 수 없습니다. 다음에 또 와 주세요.	本日は貸切のため、一般のお客様はご利用いただけません。またのお越しをお待ちしております。	We're reserved for a private party today, so we're closed to the public. We hope to see you another time.	ko=대관/전세/단체 예약;ko=이용
+L3-015	3	transit	ko	test	신칸센 시간을 잘못 봐서 예약한 열차를 놓쳤는데, 다음 열차 자유석으로라도 탈 수 있을까요?	新幹線の時間を見間違えて予約した列車に乗り遅れたんですが、次の列車の自由席にでも乗れますか？	I misread the Shinkansen time and missed my reserved train; could I at least take a non-reserved seat on the next one?	ja=自由席;ja=乗り遅れ/逃
+L3-016	3	hotel	ja	dev	맡기신 짐은 오늘 18시까지 찾아가 주세요. 그 이후에는 추가 요금이 붙습니다.	お預かりしたお荷物は、本日の18時までにお引き取りください。それ以降は追加料金がかかります。	Please pick up your stored luggage by 18:00 today. After that, there is an additional charge.	ko=18시/오후 6시;ko=추가 요금/추가요금
+L3-017	3	hotel	ko	dev	방 옆에서 밤늦게까지 시끄러워서 잠을 못 잤는데, 오늘 밤에는 조용한 방으로 옮겨 주실 수 있을까요?	隣の部屋が夜遅くまでうるさくて眠れなかったので、今夜は静かな部屋に移していただけますか？	The room next door was noisy until late and I couldn't sleep; could you move me to a quieter room tonight?	ja=うるさ/騒が;ja=静か
+L3-018	3	hotel	ja	dev	온천에는 문신이 있는 분은 들어가실 수 없지만, 전세 욕탕이라면 이용하실 수 있습니다.	温泉にはタトゥーのある方はご入浴いただけませんが、貸切風呂でしたらご利用いただけます。	Guests with tattoos can't use the hot spring, but they can use the private bath.	ko=문신/타투;ko=온천
+L3-019	3	emergency	ko	dev	처방전 없이 살 수 있는 진통제 중에서 위에 부담이 적은 걸로 추천해 주시겠어요?	処方箋なしで買える痛み止めの中で、胃に負担が少ないものをおすすめしていただけますか？	Among painkillers I can buy without a prescription, could you recommend one that's easy on the stomach?	ja=処方箋;ja=痛み止め/鎮痛剤/鎮痛薬;ja=胃
+L3-020	3	emergency	ja	test	응급실은 24시간 운영하지만, 가벼운 증상이면 대기 시간이 길어질 수 있습니다.	救急外来は24時間対応していますが、軽症の場合は待ち時間が長くなることがあります。	The emergency department is open 24 hours, but for minor cases the wait may be long.	ko=24시간;ko=응급
+L3-021	3	emergency	ko	dev	친구가 술을 너무 많이 마셔서 의식이 없는데, 구급차를 불러야 할지 판단이 안 서요.	友達がお酒を飲みすぎて意識がないんですが、救急車を呼ぶべきか判断がつきません。	My friend drank too much and is unconscious; I can't decide whether to call an ambulance.	ja=意識;ja=救急車
+L3-022	3	transit	ja	dev	이 앞은 도로가 얼어 있으니 렌터카 이용하시는 분은 체인을 장착해 주세요.	この先、道が凍結していますので、レンタカーの方はチェーンを装着してください。	The road ahead is icy, so drivers of rental cars should put on tire chains.	ko=체인;ko=얼어/결빙/빙판
+L3-023	3	transit	ko	dev	공항 가는 리무진 버스가 몇 분 간격으로 다니는지, 그리고 호텔 앞에서도 탈 수 있는지 궁금해요.	空港行きのリムジンバスが何分おきに出ているのか、それとホテルの前からも乗れるのか知りたいです。	I'd like to know how often the airport limousine bus runs, and whether I can catch it in front of the hotel.	ja=リムジンバス;ja=ホテル
+L3-024	3	food	ja	dev	지금 시간대는 매우 붐벼서 식사는 90분 제한으로 하고 있습니다.	ただいまの時間帯は大変混み合っておりますので、お食事は90分制とさせていただいております。	We're very busy at this time, so meals are limited to 90 minutes.	ko=90분
+L3-025	3	shop	ko	test	결제할 때 엔화로 할지 원화로 할지 물어보던데, 어느 쪽이 수수료가 덜 나와요?	支払いのときに円とウォンのどちらにするか聞かれたんですが、どちらのほうが手数料が安いですか？	At checkout they asked whether to pay in yen or won; which has lower fees?	ja=円;ja=ウォン;ja=手数料
+L3-026	3	shop	ja	dev	손님 카드는 해외에서 발급된 거라 이 단말기에서는 쓰실 수 없는 것 같습니다.	お客様のカードは海外発行のため、こちらの端末ではご利用いただけないようです。	Your card was issued overseas, so it seems it can't be used on this terminal.	ko=해외;ko=단말기
+L3-027	3	direction	ko	dev	여기 사진에 있는 가게를 찾고 있는데, 이 근처라고 했는데 아무리 찾아도 안 보이네요.	この写真のお店を探しているんですが、この近くだと聞いたのに、いくら探しても見つかりません。	I'm looking for the shop in this photo; I was told it's near here, but I can't find it no matter how hard I look.	ja=写真;ja=探
+L3-028	3	direction	ja	dev	저 건물 2층인데 입구가 찾기 어려우니까 뒤쪽 계단으로 올라가세요.	あのビルの2階なんですけど、入口が分かりにくいので、裏の階段から上がってください。	It's on the 2nd floor of that building, but the entrance is hard to find, so go up the stairs at the back.	ko=2층;ko=계단
+L3-029	3	hotel	ko	dev	우산을 빌려 갈 수 있을까요? 내일 체크아웃할 때 꼭 돌려 드릴게요.	傘をお借りしてもいいですか？明日のチェックアウトのときに必ずお返しします。	Could I borrow an umbrella? I'll be sure to return it when I check out tomorrow.	ja=傘;ja=返
+L3-030	3	transit	ja	test	노약자석 근처에서는 휴대전화 전원을 꺼 주세요.	優先席付近では、携帯電話の電源をお切りください。	Please turn off your mobile phone near the priority seats.	ko=노약자석/우선석/교통약자석/배려석;ko=전원
+L3-031	3	shop	ko	dev	이 근처에서 일본 전통 과자를 파는 오래된 가게가 있다고 들었는데, 혹시 아세요?	この辺りに日本の伝統的なお菓子を売っている老舗があると聞いたんですが、ご存じですか？	I heard there's an old shop around here that sells traditional Japanese sweets; do you know it?	ja=菓子;ja=ご存じ/知って/ご存知
+L3-032	3	sight	ja	dev	이 신사에서는 참배하기 전에 손 씻는 곳에서 손과 입을 깨끗이 하는 것이 예법입니다.	こちらの神社では、お参りの前に手水舎で手と口を清めるのが作法です。	At this shrine, it's customary to purify your hands and mouth at the water basin before praying.	ko=신사;ko=참배;ko=입
+L3-033	3	food	ko	dev	아내가 임신 중이라서 날것은 못 먹는데, 회 대신 익힌 요리로 바꿔 주실 수 있나요?	妻が妊娠中で生ものが食べられないので、刺身の代わりに火を通した料理に変えていただけますか？	My wife is pregnant and can't eat raw food; could you swap the sashimi for a cooked dish?	ja=妊娠;ja=刺身;ja=火を通/加熱/焼い/煮
+L3-034	3	sight	ja	dev	아이를 동반하신 손님께는 유모차도 빌려 드리고 있으니 편하게 말씀해 주세요.	お子様連れのお客様には、ベビーカーの貸し出しも行っておりますので、お気軽にお声がけください。	For guests with children, we also lend out strollers, so please feel free to ask.	ko=유모차
+L3-035	3	food	ko	test	공항에 가는 길에 들르려고 하는데, 큰 캐리어를 들고 들어가도 괜찮은 곳인가요?	空港に行く途中で寄ろうと思うんですが、大きいスーツケースを持って入っても大丈夫なところですか？	I'm planning to stop by on my way to the airport; is it okay to bring a large suitcase inside?	ja=スーツケース/キャリー
+L3-036	3	transit	ja	dev	폭설로 오늘 비행기는 전편 결항되었습니다. 대체 항공편은 내일 아침 카운터에서 안내해 드리겠습니다.	大雪のため、本日の飛行機は全便欠航となりました。振替便については、明日の朝カウンターでご案内いたします。	Due to heavy snow, all of today's flights have been cancelled. We'll provide information on alternative flights at the counter tomorrow morning.	ko=결항;ko=폭설/큰 눈/대설;ko=대체
+L3-037	3	hotel	ko	dev	호텔에 도착했는데 예약이 확인이 안 된다고 하네요. 예약 확인 메일은 여기 있어요.	ホテルに着いたんですが、予約が確認できないと言われました。予約確認のメールはここにあります。	I've arrived at the hotel, but they say they can't find my reservation. Here's the confirmation email.	ja=予約;ja=メール
+L3-038	3	hotel	ja	dev	예약은 분명히 받았는데, 숙박일이 다음 달로 되어 있는 것 같습니다.	ご予約は確かに承っておりますが、宿泊日が来月になっているようです。	We do have your reservation, but the stay date appears to be next month.	ko=다음 달/다음달;ko=숙박
+L3-039	3	food	ko	dev	다른 손님 음식에 비해 저희 것이 너무 늦게 나오는 것 같은데, 주문이 제대로 들어갔는지 확인해 주실래요?	他のお客さんに比べて私たちの料理がかなり遅い気がするんですが、注文がちゃんと通っているか確認してもらえますか？	Our food seems to be taking much longer than other tables'; could you check that our order went through?	ja=注文;ja=確認
+L3-040	3	food	ja	test	오래 기다리셨습니다. 주문이 누락되어 정말 죄송합니다. 바로 만들어 드리겠습니다.	大変お待たせいたしました。オーダーが漏れておりまして、誠に申し訳ございません。すぐにお作りいたします。	Sorry to keep you waiting. Your order was missed, and we sincerely apologize. We'll make it right away.	ko=누락/빠져/빠졌;ko=죄송
+L3-041	3	hotel	ko	dev	짐이 너무 많아서 그러는데, 다음 숙소까지 택배로 보낼 수 있을까요? 요금은 착불로 해도 되나요?	荷物が多いので、次の宿まで宅配便で送れますか？料金は着払いでもいいですか？	I have too much luggage; can I send it to my next accommodation by courier? Can the fee be paid on delivery?	ja=宅配/宅急便;ja=着払い
+L3-042	3	hotel	ja	dev	택배 접수는 16시까지라서 오늘 중으로 발송하기는 어려울 것 같습니다.	宅配便の受付は16時までとなっておりますので、本日中の発送は難しいかと存じます。	Courier drop-off closes at 16:00, so I'm afraid shipping it today will be difficult.	ko=16시/오후 4시;ko=택배;ko=발송/보내
+L3-043	3	transit	ko	dev	이 지역 축제 때문에 길이 통제된다고 들었는데, 버스가 평소대로 다니나요?	この地域のお祭りで道が通行止めになると聞いたんですが、バスはいつも通り走っていますか？	I heard roads are closed for the local festival; are the buses running as usual?	ja=祭;ja=バス
+L3-044	3	transit	ja	dev	축제 기간 중에는 임시 시간표로 운행하고 있으니 시간표를 잘 확인해 주세요.	お祭りの期間中は臨時ダイヤで運行しておりますので、時刻表をよくご確認ください。	During the festival we're running on a special timetable, so please check the schedule carefully.	ko=임시;ko=시간표/시각표
+L3-045	3	sight	ko	test	실례지만 이 줄이 입장 줄인가요, 아니면 기념품 사는 줄인가요?	すみません、この列は入場の列ですか、それともお土産を買う列ですか？	Excuse me, is this the line for entry, or for buying souvenirs?	ja=列;ja=お土産/土産
+L3-046	3	sight	ja	dev	여기는 줄 끝이 아닙니다. 줄 끝은 저쪽 간판 있는 곳입니다.	こちらは最後尾ではございません。最後尾はあちらの看板のところになります。	This isn't the end of the line. The end of the line is over there by the sign.	ko=끝/맨 뒤;ko=간판/표지판
+L3-047	3	emergency	ko	dev	계단에서 넘어져서 손목이 많이 부었는데, 뼈에 금이 갔는지 엑스레이를 찍어 볼 수 있을까요?	階段で転んで手首がすごく腫れているんですが、骨にひびが入っていないかレントゲンを撮ってもらえますか？	I fell on the stairs and my wrist is badly swollen; could I get an X-ray to see if the bone is cracked?	ja=手首;ja=レントゲン/X線;ja=腫れ
+L3-048	3	emergency	ja	dev	뼈에 이상은 없지만, 혹시 모르니 일주일 동안은 되도록 움직이지 않도록 하세요.	骨に異常はありませんが、念のため一週間はなるべく動かさないようにしてください。	There's nothing wrong with the bone, but just to be safe, try not to move it for a week.	ko=뼈;ko=일주일/1주일
+L3-049	3	shop	ko	dev	아까 계산할 때 거스름돈을 덜 받은 것 같은데, 한번 확인해 주실 수 있을까요?	さっきお会計のときにお釣りが足りなかったようなんですが、一度確認していただけますか？	I think I got too little change when I paid earlier; could you check?	ja=お釣り/おつり;ja=確認
+L3-050	3	shop	ja	test	계산대 금액을 확인할 테니 죄송하지만 잠시만 기다려 주시겠어요?	レジの金額を確認いたしますので、恐れ入りますが少々お待ちいただけますでしょうか。	We'll check the amount in the register, so could you please wait a moment?	ko=확인;ko=기다려
+L3-051	3	hotel	ko	dev	일본 전통 료칸에 처음 묵어 보는데, 유카타는 어떻게 입는 게 맞는지 알려 주실 수 있나요?	日本の旅館に泊まるのは初めてなんですが、浴衣の正しい着方を教えていただけますか？	It's my first time staying at a traditional ryokan; could you tell me the right way to wear a yukata?	ja=浴衣;ja=旅館
+L3-052	3	hotel	ja	dev	유카타는 오른쪽 자락을 먼저 몸에 대고, 그 위에 왼쪽을 겹쳐 입는 것이 올바른 방법입니다.	浴衣は右側を先に体に当てて、その上から左側を重ねるのが正しい着方です。	The correct way to wear a yukata is to place the right side against your body first, then lap the left side over it.	ko=오른쪽;ko=왼쪽
+L3-053	3	hotel	ko	dev	저녁 식사 시간을 7시에서 8시로 늦출 수 있을까요? 관광하다 보니 늦어질 것 같아서요.	夕食の時間を7時から8時に遅らせることはできますか？観光していたら遅くなりそうなので。	Could we push dinner back from 7 to 8? Our sightseeing is running late.	ja=7時;ja=8時;ja=夕食/晩ご飯/晩御飯
+L3-054	3	hotel	ja	dev	저녁 식사는 20시까지 드시도록 되어 있어서, 19시 반으로 안내해 드려도 될까요?	夕食は20時までにお召し上がりいただく決まりになっておりますので、19時半のご案内でいかがでしょうか。	Dinner has to be finished by 20:00, so how about we seat you at 19:30?	ko=20시/오후 8시;ko=19시 반/19시 30분/7시 반
+L3-055	3	emergency	ko	test	아이가 미아가 된 것 같아요. 빨간 모자를 쓴 다섯 살 남자아이인데 안내 방송을 해 주실 수 있나요?	子どもが迷子になったみたいです。赤い帽子をかぶった5歳の男の子なんですが、館内放送をしていただけますか？	I think my child is lost. He's a five-year-old boy wearing a red hat; could you make an announcement?	ja=迷子;ja=帽子;ja=5歳/五歳/５歳
+L3-056	3	emergency	ja	dev	미아 안내 말씀드립니다. 빨간 모자를 쓴 다섯 살 남자아이가 1층 서비스 카운터에서 기다리고 있습니다.	迷子のお知らせです。赤い帽子をかぶった5歳の男の子が、1階サービスカウンターでお待ちです。	Lost child announcement: a five-year-old boy in a red hat is waiting at the service counter on the 1st floor.	ko=1층;ko=모자;ko=미아/길을 잃
+L3-057	3	emergency	ko	dev	엘리베이터가 고장 났는지 안 움직여요. 안에 사람이 갇혀 있는 것 같아요!	エレベーターが故障しているのか動きません。中に人が閉じ込められているみたいです！	The elevator isn't moving; it may be broken. I think someone is trapped inside!	ja=エレベーター;ja=閉じ込め
+L3-058	3	emergency	ja	dev	화재경보기가 울리고 있는데 지금 확인 중입니다. 직원의 안내가 있을 때까지 그 자리에서 기다려 주세요.	火災報知器が鳴っていますが、ただいま確認中です。係員の指示があるまでその場でお待ちください。	The fire alarm is sounding and we're checking it now. Please stay where you are until staff give instructions.	ko=화재경보기/화재 경보기/화재 경보/화재경보;ko=기다려
+L3-059	3	sight	ko	dev	오늘 밤 불꽃놀이를 보기 좋은 장소가 어디인지, 그리고 몇 시쯤 가야 자리를 잡을 수 있을지 알려 주세요.	今夜の花火がよく見える場所と、何時ごろ行けば場所が取れるか教えてください。	Please tell me a good spot to see tonight's fireworks and what time I should go to get a place.	ja=花火
+L3-060	3	sight	ja	test	불꽃 축제 날에는 역이 매우 붐비니까, 돌아갈 때는 한 정거장 걸어간 다음에 타는 걸 추천해요.	花火大会の日は駅がとても混雑するので、帰りは一駅歩いてから乗ることをおすすめします。	On fireworks festival days the station gets very crowded, so on the way back I recommend walking one stop before getting on.	ko=불꽃;ko=한 정거장/한 역/한 정류장
+L3-061	3	food	ko	dev	이 와인은 병으로만 주문 가능한가요, 아니면 잔으로도 시킬 수 있나요?	このワインはボトルでしか注文できませんか、それともグラスでも頼めますか？	Can this wine only be ordered by the bottle, or by the glass as well?	ja=ボトル/瓶;ja=グラス
+L3-062	3	food	ja	dev	기본 안주 요금으로 1인당 500엔을 받고 있는데 괜찮으시겠어요?	お通し代として、お一人様500円頂戴しておりますが、よろしいでしょうか。	We charge a 500-yen cover per person for the starter dish; is that all right?	ko=500엔/500 엔
+L3-063	3	food	ko	dev	기본 안주는 주문하지 않았는데 요금이 붙어 있네요. 이건 어떤 비용인가요?	お通しは頼んでいないのに料金がついているんですが、これは何の料金ですか？	There's a charge for a starter I didn't order; what is this fee for?	ja=お通し/つまみ;ja=料金
+L3-064	3	food	ja	dev	오늘의 추천 메뉴는 아침에 잡은 도미로 만든 회와 제철 튀김 모둠입니다.	本日のおすすめは、朝獲れの鯛を使ったお造りと、季節の天ぷら盛り合わせでございます。	Today's specials are sashimi of sea bream caught this morning and an assorted seasonal tempura platter.	ko=도미;ko=회;ko=튀김/덴푸라/텐푸라
+L3-065	3	food	ko	test	사진으로는 양이 적어 보이는데, 성인 남자 둘이 먹기에 충분한 양인가요?	写真だと量が少なく見えるんですが、大人の男性二人で食べるのに十分な量ですか？	It looks small in the photo; is it enough for two grown men?	ja=量;ja=二人/2人/ふたり
+L3-066	3	food	ja	dev	이건 2~3인분이라서 두 분이시면 충분할 것 같습니다.	こちらは二、三人前ですので、お二人でしたら十分かと思います。	This serves two or three, so it should be plenty for the two of you.	ko=인분;ko=충분
+L3-067	3	shop	ko	dev	비자 카드 터치 결제 되나요? 아니면 꽂아야 하나요?	Visaのタッチ決済はできますか？それとも差し込む必要がありますか？	Can I tap my Visa card, or do I need to insert it?	ja=タッチ;ja=Visa/VISA/ビザ
+L3-068	3	shop	ja	dev	죄송합니다. 이 단말기는 터치 결제가 안 돼서 카드를 꽂고 비밀번호를 입력해 주세요.	申し訳ございません、こちらの端末はタッチ決済に対応しておりませんので、カードを差し込んで暗証番号を入力してください。	Sorry, this terminal doesn't support contactless payment, so please insert your card and enter your PIN.	ko=비밀번호/PIN/핀;ko=꽂/삽입/넣
+L3-069	3	sight	ko	dev	스키 장비를 빌리고 싶은데, 초보자라서 강습도 같이 신청할 수 있을까요?	スキーの道具を借りたいんですが、初心者なのでレッスンも一緒に申し込めますか？	I'd like to rent ski equipment; since I'm a beginner, can I sign up for a lesson too?	ja=スキー;ja=初心者;ja=レッスン/講習/スクール
+L3-070	3	sight	ja	test	오후에는 바람이 강해질 거라는 예보가 있어서 위쪽 리프트는 운행이 중단될 수도 있습니다.	午後は風が強くなる予報なので、上のリフトは運休になる可能性があります。	Strong winds are forecast for the afternoon, so the upper lifts may be suspended.	ko=리프트;ko=바람
+L3-071	3	direction	ko	dev	이 근처에 짐을 맡기고 반나절 정도 돌아다닐 수 있는 곳이 있을까요? 오후 비행기라서요.	この近くに荷物を預けて半日くらい観光できるところはありますか？午後の飛行機なので。	Is there somewhere nearby where I can leave my bags and look around for half a day? My flight is in the afternoon.	ja=荷物;ja=半日
+L3-072	3	direction	ja	dev	역 코인로커는 큰 사이즈가 금방 차 버리니까, 수하물 보관소 쪽이 더 확실해요.	駅のコインロッカーは大きいサイズがすぐ埋まってしまうので、手荷物預かり所のほうが確実ですよ。	The large station lockers fill up quickly, so the baggage storage counter is the safer bet.	ko=코인로커/물품 보관함/사물함/로커;ko=보관소
+L3-073	3	food	ko	dev	실은 오늘이 아내 생일이라서, 디저트에 작은 메시지를 써 주실 수 있을까요?	実は今日が妻の誕生日なので、デザートに小さくメッセージを書いていただけますか？	Actually, today is my wife's birthday; could you write a little message on the dessert?	ja=誕生日;ja=デザート;ja=メッセージ
+L3-074	3	food	ja	dev	알겠습니다. 메시지 내용과 성함 철자를 알려 주시겠어요?	かしこまりました。メッセージの内容と、お名前のスペルを教えていただけますか。	Certainly. Could you tell me the message and how to spell the name?	ko=메시지;ko=철자/스펠링
+L3-075	3	transit	ko	test	휠체어를 쓰는 가족이 있는데, 엘리베이터로 승강장까지 갈 수 있는 출구가 어디인가요?	車いすを使っている家族がいるんですが、エレベーターでホームまで行ける出口はどこですか？	A family member uses a wheelchair; which exit lets us get to the platform by elevator?	ja=車いす/車椅子;ja=エレベーター
+L3-076	3	transit	ja	dev	역무원이 경사로를 준비해서 타고 내리는 것을 도와드리니, 개찰구에서 말씀해 주세요.	駅員がスロープをご用意して、乗車と降車をお手伝いいたしますので、改札でお声がけください。	Station staff will set up a ramp and help you get on and off, so please let us know at the ticket gate.	ko=역무원/직원;ko=경사로/슬로프;ko=개찰구
+L3-077	3	emergency	ko	dev	혹시 이 근처에 한국어가 통하는 병원이 있는지, 없으면 통역 서비스라도 이용할 수 있는지 알고 싶어요.	この近くに韓国語が通じる病院があるか、なければ通訳サービスだけでも利用できるか知りたいです。	I'd like to know if there's a hospital nearby where Korean is spoken, or if not, whether I can at least use an interpreting service.	ja=韓国語;ja=通訳
+L3-078	3	emergency	ja	dev	외국어 지원 의료 상담 창구가 있으니 이 번호로 전화해 주세요.	外国語対応の医療相談窓口がありますので、こちらの番号にお電話ください。	There's a medical consultation desk that handles foreign languages, so please call this number.	ko=외국어;ko=전화;ko=의료/진료
+L3-079	3	shop	ko	dev	숙소 근처 편의점에서 외국 카드로 현금을 뽑을 수 있는 ATM이 있나요?	宿の近くのコンビニで、海外のカードで現金を引き出せるATMはありますか？	Is there an ATM at a convenience store near my lodging where I can withdraw cash with a foreign card?	ja=ATM;ja=現金
+L3-080	3	shop	ja	test	세븐은행 ATM이라면 해외 발급 카드도 이용하실 수 있습니다.	セブン銀行のATMでしたら、海外発行のカードもご利用いただけます。	Seven Bank ATMs also accept cards issued overseas.	ko=ATM;ko=해외
+L3-081	3	food	ko	dev	사실 오늘 일정이 꼬여서 그런데, 예약을 내일 같은 시간으로 옮길 수 있을까요? 취소 수수료가 있다면 내겠습니다.	実は今日の予定が狂ってしまったので、予約を明日の同じ時間に変更できますか？キャンセル料がかかるならお支払いします。	Actually my plans for today fell apart; could I move the reservation to the same time tomorrow? I'll pay a cancellation fee if there is one.	ja=変更;ja=キャンセル料
+L3-082	3	food	ja	dev	전날 취소는 요금의 50%를 받고 있지만, 날짜 변경이라면 무료로 해 드립니다.	前日のキャンセルは料金の50%を頂戴しておりますが、日にちの変更でしたら無料で承ります。	Cancellations the day before are charged 50% of the fee, but changing the date is free.	ko=50%;ko=무료;ko=변경
+L3-083	3	direction	ko	dev	이 거리에서 밤에 혼자 다녀도 안전한 편인가요?	この通りは夜に一人で歩いても安全なほうですか？	Is this street fairly safe to walk alone at night?	ja=安全;ja=一人/ひとり
+L3-084	3	direction	ja	dev	이 근처는 치안이 좋은 편이지만, 막차 이후에는 사람이 적어지니까 택시를 추천해요.	この辺りは治安がいいほうですが、終電後は人通りが少なくなるので、タクシーをおすすめします。	This area is fairly safe, but there are few people around after the last train, so I recommend a taxi.	ko=치안;ko=막차;ko=택시
+L3-085	3	shop	ko	test	기념품으로 사 가려는데, 이 과자는 상온에서 며칠 정도 보관할 수 있나요?	お土産にしたいんですが、このお菓子は常温で何日くらい持ちますか？	I want to take this home as a souvenir; how many days does it keep at room temperature?	ja=常温;ja=何日
+L3-086	3	shop	ja	dev	생과자라서 오늘 안에 드셔야 합니다. 오래 두실 거라면 이쪽 구운 과자를 추천해 드려요.	生菓子ですので、本日中にお召し上がりください。日持ちするものでしたら、こちらの焼き菓子がおすすめです。	These are fresh sweets, so please eat them today. If you want something that keeps, I recommend these baked sweets.	ko=오늘;ko=구운
+L3-087	3	food	ko	dev	술을 못 마시는데 무알코올 음료는 어떤 게 있나요?	お酒が飲めないんですが、ノンアルコールの飲み物は何がありますか？	I can't drink alcohol; what non-alcoholic drinks do you have?	ja=ノンアルコール
+L3-088	3	food	ja	dev	운전하시는 분께는 무알코올 맥주나 청량음료를 드리고 있습니다.	運転される方には、ノンアルコールビールかソフトドリンクをお出ししております。	For drivers, we serve non-alcoholic beer or soft drinks.	ko=무알코올/논알코올/무알콜;ko=운전
+L3-089	3	emergency	ko	dev	비행기에서 짐이 안 나왔는데, 분실 수하물 신고는 어디서 하나요?	飛行機の荷物が出てこなかったんですが、手荷物の紛失届はどこで出せますか？	My checked bag didn't come out; where do I report lost baggage?	ja=紛失;ja=荷物
+L3-090	3	emergency	ja	test	짐을 찾는 대로 묵고 계신 호텔로 보내 드릴 테니 여기에 적어 주세요.	お荷物が見つかり次第、ご宿泊先のホテルまでお届けいたしますので、こちらにご記入ください。	As soon as we find your bag, we'll deliver it to your hotel, so please fill this out.	ko=호텔;ko=적어/기입/작성
+L3-091	3	direction	ko	dev	길을 건너려고 했는데 신호등이 없어서, 어디서 건너면 되는지 알려 주실래요?	道を渡りたいんですが信号がないので、どこで渡ればいいか教えてもらえますか？	I want to cross the road, but there's no traffic light; could you tell me where to cross?	ja=信号;ja=渡
+L3-092	3	direction	ja	dev	이 앞의 육교를 건너거나 지하도로 지나가세요. 차가 많으니까 여기서는 건너지 마세요.	この先の歩道橋を渡るか、地下道を通ってください。車が多いので、ここでは渡らないでくださいね。	Use the footbridge up ahead or go through the underpass. There's a lot of traffic, so please don't cross here.	ko=육교;ko=지하도
+L3-093	3	sight	ko	dev	저희 둘이 같이 나오게 사진 한 장만 찍어 주시겠어요? 뒤에 탑도 나오게요.	私たち二人が一緒に写るように写真を一枚撮っていただけますか？後ろの塔も入るように。	Could you take one photo of the two of us together? With the tower in the background too.	ja=写真;ja=塔/タワー
+L3-094	3	sight	ja	dev	조금 뒤로 갈게요. 자, 김치! 한 장 더 찍어 둘까요?	もう少し下がりますね。はい、チーズ！もう一枚撮っておきましょうか。	Let me step back a bit. Okay, say cheese! Shall I take one more?	ko=한 장 더/하나 더
+L3-095	3	transit	ko	test	제가 탄 택시 기사님이 미터기를 안 켜고 가신 것 같은데, 요금이 정상인지 확인하고 싶어요.	乗ったタクシーの運転手さんがメーターを入れずに走ったみたいなんですが、料金が正しいか確認したいです。	I think my taxi driver drove without turning on the meter; I want to check whether the fare is right.	ja=メーター;ja=料金
+L3-096	3	transit	ja	dev	심야 시간대에는 20% 할증 요금이 붙기 때문에 미터기 표시와 다르지 않습니다.	深夜の時間帯は2割増しの料金になりますので、メーターの表示と違うことはございません。	Late-night fares are 20% higher, so it won't differ from what the meter shows.	ko=할증/20%/2할;ko=심야
+L3-097	3	talk	ko	dev	제가 일본어를 잘 못해서 그러는데, 중요한 내용은 종이에 적어 주시면 번역기로 확인할게요.	私は日本語があまりできないので、大事なことは紙に書いていただければ翻訳アプリで確認します。	I'm not good at Japanese, so if you write the important things on paper, I'll check them with a translator.	ja=紙;ja=翻訳
+L3-098	3	talk	ja	dev	알겠습니다. 천천히 말할 테니 모르는 부분이 있으면 편하게 물어보세요.	承知しました。ゆっくり話しますので、分からないところがあれば遠慮なく聞いてくださいね。	Understood. I'll speak slowly, so feel free to ask if there's anything you don't understand.	ko=천천히
+L3-099	3	transit	ko	dev	열차 안에 두고 내린 우산이 종점에 보관되어 있을 수도 있다고 들었는데, 찾으러 가려면 어떻게 해야 하나요?	電車に置き忘れた傘が終点で保管されているかもしれないと聞いたんですが、取りに行くにはどうすればいいですか？	I heard the umbrella I left on the train might be kept at the last station; what do I need to do to go pick it up?	ja=傘;ja=終点
+L3-100	3	transit	ja	test	분실물은 종점 역에서 사흘 동안 보관한 뒤 경찰서로 넘겨집니다.	お忘れ物は、終点の駅で三日間保管した後、警察署に届けられます。	Lost items are kept at the terminal station for three days and then handed over to the police.	ko=종점;ko=경찰;ko=사흘/3일
