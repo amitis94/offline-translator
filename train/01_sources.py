@@ -6,7 +6,7 @@
   python 01_sources.py --tatoeba-ja 9000 --tatoeba-ko 3000 --tatoeba-en 1500 \
       --letters 1500 --api http://localhost:8000/v1 --teacher google/gemma-4-31B-it --exclude letter_ja.txt
 """
-import argparse, bz2, io, random, re
+import argparse, os, bz2, io, random, re
 import requests
 from concurrent.futures import ThreadPoolExecutor
 from tqdm import tqdm
@@ -106,7 +106,7 @@ def main():
         print("ja wikipedia", a.wiki_ja)
     if a.letters:
         from openai import OpenAI
-        client = OpenAI(base_url=a.api, api_key="x")
+        client = OpenAI(base_url=a.api, api_key=os.environ.get("GEMINI_API_KEY") or os.environ.get("OPENAI_API_KEY") or "x")
         k = 0
         for t in write_letters(client, a.teacher, a.letters, rng):
             for para in re.split(r"\n\s*\n", t):  # 앱처럼 문단 단위로 번역하므로 문단으로 자른다

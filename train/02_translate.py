@@ -5,8 +5,9 @@ data/sources.jsonl → data/pairs.jsonl {id, src, tgt, source, target, letter, b
   python 02_translate.py --api http://localhost:8000/v1 --teacher google/gemma-4-31B-it
 같은 명령을 다시 실행하면 끝난 항목은 건너뛴다.
 """
-import argparse, json, random
+import argparse, os, json, random
 from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
 from openai import OpenAI
 from sacrebleu.metrics import CHRF
 from tqdm import tqdm
@@ -28,17 +29,21 @@ SHOTS = {
 }
 
 
+EXTRA = {}  # --gemini: 생각(thinking) 토큰이 max_tokens를 다 써 버려 빈 답이 나오지 않게
+
+
 def ask(client, model, src, tgt, text, letter, temperature):
     msgs = [{"role": "system", "content": system_prompt(src, tgt, text, letter)}]
     for a, b in SHOTS.get((src, tgt), []):
         msgs += [{"role": "user", "content": a}, {"role": "assistant", "content": b}]
     msgs.append({"role": "user", "content": text})
     r = client.chat.completions.create(model=model, messages=msgs, temperature=temperature, top_p=0.9,
-                                       max_tokens=64 + len(text) * 4)
+                                       max_tokens=64 + len(text) * 4 + EXTRA.get("pad", 0),
+                                       **({"reasoning_effort": EXTRA["effort"]} if "effort" in EXTRA else {}))
     return (r.choices[0].message.content or "").strip()
 
 
-def directions(row, rng):
+def directions(row, rng):  # gemini/chunks.py 도 이 함수를 쓴다
     """원문 언어별로 어떤 방향을 만들지. 일→한이 핵심, 나머지는 기존 실력이 떨어지지 않게 섞는다"""
     if row["lang"] == "ja":
         return ["ko"] + (["en"] if rng.random() < 0.1 and not row["letter"] else [])
@@ -52,14 +57,19 @@ def main():
     ap.add_argument("--api", default="http://localhost:8000/v1")
     ap.add_argument("--teacher", default="google/gemma-4-31B-it")
     ap.add_argument("--workers", type=int, default=64)
+    ap.add_argument("--out", default=str(DATA / "pairs.jsonl"))
+    ap.add_argument("--gemini", action="store_true", help="Gemini API(OpenAI 호환 주소)용 설정")
+    ap.add_argument("--no-back", action="store_true", help="역번역 검증을 건너뛴다 (API 호출 절반)")
     ap.add_argument("--sources", nargs="+", default=[str(DATA / "sources.jsonl")],
                     help="원문 파일들 (번역 없는 편지: data/letters_untranslated.jsonl 추가)")
     a = ap.parse_args()
-    client = OpenAI(base_url=a.api, api_key="x")
+    if a.gemini:
+        EXTRA.update(pad=4096, effort="low")
+    client = OpenAI(base_url=a.api, api_key=os.environ.get("GEMINI_API_KEY") or os.environ.get("OPENAI_API_KEY") or "x")
     chrf = CHRF()
     rng = random.Random(7)
     jobs = [(r, t) for f in a.sources for r in read_jsonl(f) for t in directions(r, rng)]
-    out_p = DATA / "pairs.jsonl"
+    out_p = Path(a.out)
     done = {(x["id"], x["tgt"]) for x in read_jsonl(out_p)} if out_p.exists() else set()
     jobs = [j for j in jobs if (j[0]["id"], j[1]) not in done]
 
@@ -67,12 +77,14 @@ def main():
         r, tgt = job
         try:
             out = ask(client, a.teacher, r["lang"], tgt, r["text"], r["letter"], 0.3)
-            back = ask(client, a.teacher, tgt, r["lang"], out, r["letter"], 0.0)
+            back = None if a.no_back else ask(client, a.teacher, tgt, r["lang"], out, r["letter"], 0.0)
         except Exception as e:  # 서버 오류 한두 건은 건너뛴다
             print("skip", r["id"], e)
             return None
-        return {"id": r["id"], "src": r["lang"], "tgt": tgt, "source": r["text"], "target": out,
-                "letter": r["letter"], "back": back, "rt_chrf": round(chrf.sentence_score(back, [r["text"]]).score, 1)}
+        row = {"id": r["id"], "src": r["lang"], "tgt": tgt, "source": r["text"], "target": out, "letter": r["letter"]}
+        if back is not None:
+            row.update(back=back, rt_chrf=round(chrf.sentence_score(back, [r["text"]]).score, 1))
+        return row
 
     with open(out_p, "a", encoding="utf-8") as f, ThreadPoolExecutor(a.workers) as ex:
         for res in tqdm(ex.map(one, jobs), total=len(jobs)):
