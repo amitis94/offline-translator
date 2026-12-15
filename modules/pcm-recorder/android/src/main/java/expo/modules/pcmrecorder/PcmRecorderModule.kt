@@ -31,6 +31,9 @@ class PcmRecorderModule : Module() {
     AsyncFunction("start") { sampleRate: Int -> startRecording(sampleRate) }
 
     AsyncFunction("stop") { path: String -> stopRecording(path) }
+
+    // 앱 프로세스가 실제로 쓰는 메모리(PSS, MB). 모델 비교용으로 화면에 보여 준다
+    Function("memoryMB") { (android.os.Debug.getPss() / 1024).toInt() }
   }
 
   @SuppressLint("MissingPermission")

@@ -196,7 +196,7 @@ function foreignChars(text: string, to: Lang): string {
 }
 
 function clean(s: string) {
-  return s.replace(/<think>[\s\S]*?<\/think>/g, '').replace(/<think>[\s\S]*$/, '').trim();
+  return s.replace(/<\|channel>[\s\S]*?<channel\|>/g, '').replace(/<think>[\s\S]*?<\/think>/g, '').replace(/<think>[\s\S]*$/, '').trim();
 }
 
 const MAX_CHUNK = 400; // 한 줄은 웬만하면 나누지 않는다 (나누면 앞부분을 다시 번역해 문장이 겹치는 일이 잦았다)

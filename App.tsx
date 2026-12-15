@@ -22,6 +22,15 @@ import { RubyText } from './src/RubyText';
 import { DEFAULT_ASR, DEFAULT_MT, MODELS, downloadModel, isDownloaded, loadSettings, modelUri, saveSettings, type ModelSpec } from './src/models';
 import { LANGS, LANG_ORDER, type Lang } from './src/languages';
 import { loadTranslator, translate, unloadTranslator } from './src/translator';
+import PcmRecorder from './modules/pcm-recorder';
+
+const memoryMB = () => {
+  try {
+    return PcmRecorder.memoryMB();
+  } catch {
+    return undefined;
+  }
+};
 import { downloadDeviceLanguage, ensureMicPermission, loadAsr, setAsrEngine, startRecording, stopAndTranscribe } from './src/asr';
 
 type Entry = {
@@ -32,6 +41,8 @@ type Entry = {
   target: string;
   asrMs?: number;
   mtMs?: number;
+  tps?: number;
+  memMB?: number;
   check?: number;
   revised?: boolean;
   checking?: boolean;
@@ -192,7 +203,7 @@ function Main() {
       setEntries((es) => es.map((e) => (e.id === id ? { ...e, ...patch } : e)));
     try {
       const r = await translate(source, from, to, (t) => update({ target: t }), history);
-      update({ target: r.text, mtMs: r.ms, check: r.check, pending: false, checking: !!r.refine });
+      update({ target: r.text, mtMs: r.ms, tps: r.tokensPerSec, memMB: memoryMB(), check: r.check, pending: false, checking: !!r.refine });
       if (autoSpeak && r.text) speak(r.text, to).then((msg) => msg && setError(msg));
       // 첫 번역은 바로 보여 주고, 검증·재번역은 뒤에서 돌린다
       if (r.refine) {
@@ -475,6 +486,8 @@ function Main() {
               <Text style={[s.meta, { flex: 1 }]}>
                 {item.asrMs !== undefined ? `인식 ${(item.asrMs / 1000).toFixed(1)}s · ` : ''}
                 {item.mtMs !== undefined ? `번역 ${(item.mtMs / 1000).toFixed(1)}s` : item.pending ? '번역 중' : ''}
+                {item.tps ? ` · ${item.tps.toFixed(0)} tok/s` : ''}
+                {item.memMB ? ` · 메모리 ${item.memMB}MB` : ''}
                 {item.checking ? '  · 검증 중' : ''}
                 {item.revised ? '  · ✎ 검증 후 고침' : ''}
                 {item.check !== undefined && item.check < 0.15 ? '  ⚠️ 뜻이 다를 수 있음' : ''}

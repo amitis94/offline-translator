@@ -73,7 +73,7 @@ export const MODELS: ModelSpec[] = [
   {
     id: 'gemma4-e2b-q4',
     kind: 'mt',
-    label: 'Gemma 4 E2B (Q4_K_M, 고품질·고사양)',
+    label: 'Gemma 4 E2B (Q4_K_M, 테스트 중·고품질)',
     license: 'Apache-2.0',
     sizeMB: 3200,
     url: 'https://huggingface.co/bartowski/google_gemma-4-E2B-it-GGUF/resolve/main/google_gemma-4-E2B-it-Q4_K_M.gguf?download=true',
@@ -91,7 +91,7 @@ export const MODELS: ModelSpec[] = [
 ];
 
 export const DEFAULT_ASR = 'whisper-base-q5';
-export const DEFAULT_MT = 'qwen3-1.7b-q8';
+export const DEFAULT_MT = 'gemma4-e2b-q4';
 
 const modelDir = () => `${Paths.document.uri.replace(/\/?$/, '/')}models/`;
 

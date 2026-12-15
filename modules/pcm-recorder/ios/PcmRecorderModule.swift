@@ -8,6 +8,18 @@ public class PcmRecorderModule: Module {
   public func definition() -> ModuleDefinition {
     Name("PcmRecorder")
 
+    // 앱 프로세스의 메모리 사용량(phys_footprint, MB)
+    Function("memoryMB") { () -> Int in
+      var info = task_vm_info_data_t()
+      var count = mach_msg_type_number_t(MemoryLayout<task_vm_info_data_t>.size / MemoryLayout<natural_t>.size)
+      let kr = withUnsafeMutablePointer(to: &info) {
+        $0.withMemoryRebound(to: integer_t.self, capacity: Int(count)) {
+          task_info(mach_task_self_, task_flavor_t(TASK_VM_INFO), $0, &count)
+        }
+      }
+      return kr == KERN_SUCCESS ? Int(info.phys_footprint / 1024 / 1024) : 0
+    }
+
     AsyncFunction("requestPermission") { (promise: Promise) in
       if #available(iOS 17.0, *) {
         AVAudioApplication.requestRecordPermission { granted in promise.resolve(granted) }

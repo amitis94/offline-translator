@@ -6,6 +6,7 @@ const Native = requireNativeModule<{
   requestPermission(): Promise<boolean>;
   start(sampleRate: number): Promise<void>;
   stop(path: string): Promise<StopResult>;
+  memoryMB(): number;
 }>('PcmRecorder');
 
 export default Native;
