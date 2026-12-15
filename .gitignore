@@ -44,3 +44,4 @@ train/data/
 train/out/
 train/llama.cpp/
 train/letters/
+__pycache__/
