@@ -131,10 +131,6 @@ export async function downloadModel(
   return modelUri(m);
 }
 
-export async function deleteModel(m: ModelSpec) {
-  await Legacy.deleteAsync(modelUri(m), { idempotent: true });
-}
-
 // 마지막으로 고른 모델을 기억해 다음 실행 때 그대로 쓴다
 const settingsUri = () => `${Paths.document.uri.replace(/\/?$/, '/')}settings.json`;
 
@@ -148,4 +144,37 @@ export async function loadSettings(): Promise<{ asrId?: string; mtId?: string }>
 
 export async function saveSettings(s: { asrId: string; mtId: string }) {
   await Legacy.writeAsStringAsync(settingsUri(), JSON.stringify(s)).catch(() => {});
+}
+
+/** 받아 둔 모델 파일 크기(MB). 없으면 0 */
+export async function fileSizeMB(m: ModelSpec): Promise<number> {
+  if (!m.url) return 0;
+  const info = await Legacy.getInfoAsync(modelUri(m));
+  return info.exists && !info.isDirectory ? Math.round((info.size ?? 0) / 1_000_000) : 0;
+}
+
+/** 모델 파일과 받다 만 임시 파일을 지운다 */
+export async function deleteModel(m: ModelSpec): Promise<void> {
+  if (!m.url) return;
+  await Legacy.deleteAsync(modelUri(m), { idempotent: true });
+  await Legacy.deleteAsync(modelUri(m) + '.part', { idempotent: true });
+}
+
+/** 지금 목록에 없는 옛 모델 파일·받다 만 임시 파일 (이전 버전에서 받은 것) */
+export async function strayFiles(): Promise<{ name: string; mb: number }[]> {
+  const dir = modelDir();
+  const d = await Legacy.getInfoAsync(dir);
+  if (!d.exists) return [];
+  const known = new Set(MODELS.map((m) => m.fileName));
+  const out: { name: string; mb: number }[] = [];
+  for (const name of await Legacy.readDirectoryAsync(dir)) {
+    if (known.has(name)) continue;
+    const info = await Legacy.getInfoAsync(dir + name);
+    out.push({ name, mb: info.exists && !info.isDirectory ? Math.round((info.size ?? 0) / 1_000_000) : 0 });
+  }
+  return out;
+}
+
+export async function deleteStrayFiles(): Promise<void> {
+  for (const f of await strayFiles()) await Legacy.deleteAsync(modelDir() + f.name, { idempotent: true });
 }

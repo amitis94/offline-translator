@@ -19,7 +19,7 @@ import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-cont
 import { speak, stopSpeaking, warmUpTts } from './src/tts';
 import { DICT_SIZE_MB, downloadDict, isDictReady, preloadFurigana } from './src/furigana';
 import { RubyText } from './src/RubyText';
-import { DEFAULT_ASR, DEFAULT_MT, MODELS, downloadModel, isDownloaded, loadSettings, modelUri, saveSettings, type ModelSpec } from './src/models';
+import { DEFAULT_ASR, DEFAULT_MT, MODELS, deleteModel, deleteStrayFiles, downloadModel, fileSizeMB, isDownloaded, strayFiles, loadSettings, modelUri, saveSettings, type ModelSpec } from './src/models';
 import { LANGS, LANG_ORDER, type Lang } from './src/languages';
 import { loadTranslator, translate, unloadTranslator } from './src/translator';
 import PcmRecorder from './modules/pcm-recorder';
@@ -91,10 +91,18 @@ function Main() {
   const mtModel = MODELS.find((m) => m.id === mtId)!;
   const needed = [asrModel, mtModel].filter((m) => m.url);
 
+  const [sizes, setSizes] = useState<Record<string, number>>({});
+  const [stray, setStray] = useState<{ name: string; mb: number }[]>([]);
   const refresh = useCallback(async () => {
     const h: Record<string, boolean> = {};
-    for (const m of MODELS) h[m.id] = await isDownloaded(m);
+    const sz: Record<string, number> = {};
+    for (const m of MODELS) {
+      h[m.id] = await isDownloaded(m);
+      sz[m.id] = await fileSizeMB(m);
+    }
     setHave(h);
+    setSizes(sz);
+    setStray(await strayFiles().catch(() => []));
     return h;
   }, []);
 
@@ -415,6 +423,53 @@ function Main() {
             <Text style={s.bigBtnText}>시작하기</Text>
           )}
         </Pressable>
+
+        <Text style={s.section}>받아 둔 모델 정리</Text>
+        {MODELS.filter((m) => m.url && sizes[m.id] > 0).map((m) => {
+          const inUse = m.id === asrId || m.id === mtId || m.id === loadedMtId || m.id === loadedAsrId;
+          return (
+            <View key={m.id} style={[s.row, { marginHorizontal: 20 }]}>
+              <Text style={[s.meta, { flex: 1 }]}>
+                {m.label} · {sizes[m.id] >= 1000 ? `${(sizes[m.id] / 1000).toFixed(1)}GB` : `${sizes[m.id]}MB`}
+              </Text>
+              {inUse ? (
+                <Text style={s.meta}>사용 중</Text>
+              ) : (
+                <Pressable
+                  style={s.smallBtn}
+                  onPress={async () => {
+                    try {
+                      await deleteModel(m);
+                      setError(`${m.label} 삭제함 (${sizes[m.id]}MB 확보)`);
+                    } catch (e: any) {
+                      setError(`삭제 실패: ${e?.message ?? e}`);
+                    }
+                    refresh();
+                  }}>
+                  <Text style={s.smallBtnText}>삭제</Text>
+                </Pressable>
+              )}
+            </View>
+          );
+        })}
+        {stray.length > 0 && (
+          <View style={[s.row, { marginHorizontal: 20 }]}>
+            <Text style={[s.meta, { flex: 1 }]}>
+              예전 버전의 모델·받다 만 파일 {stray.length}개 · {stray.reduce((a, f) => a + f.mb, 0)}MB
+            </Text>
+            <Pressable
+              style={s.smallBtn}
+              onPress={async () => {
+                await deleteStrayFiles().catch((e) => setError(`삭제 실패: ${e?.message ?? e}`));
+                refresh();
+              }}>
+              <Text style={s.smallBtnText}>삭제</Text>
+            </Pressable>
+          </View>
+        )}
+        <Text style={[s.meta, { marginHorizontal: 20, marginTop: 4, marginBottom: 24 }]}>
+          지금 고른 모델과 쓰고 있는 모델은 지울 수 없어요. 지운 모델은 다시 고르면 새로 받습니다.
+        </Text>
         </ScrollView>
       </View>
     );
