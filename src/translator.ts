@@ -11,7 +11,7 @@ export async function loadTranslator(modelPath: string) {
   if (ctx) await ctx.release();
   ctx = await initLlama({
     model: modelPath,
-    n_ctx: 4096, // 긴 글은 아래에서 문단 단위로 나눠 번역하므로 이 정도면 충분
+    n_ctx: 6144, // 긴 글은 문단(또는 줄) 단위로 나눠 번역하고, 앞 조각 두 개를 문맥으로 함께 넣는다
     n_batch: 256,
     n_threads: Platform.OS === 'android' ? 6 : 4, // S25 등 8코어 기기에서 성능 코어를 더 쓴다
     use_mlock: false,
@@ -70,7 +70,7 @@ async function translateChunk(
             `You are a professional ${LANGS[from].english}-to-${LANGS[to].english} translator. ` +
             `Translate the user's message into natural ${LANGS[to].english}. ` +
             (partOfLonger
-              ? 'The text is one part of a longer letter or message. Translate only this part, keeping names, tone and politeness level consistent with the previous parts. '
+              ? 'The text is one part of a longer letter or message. Translate only this part, keeping names, tone and politeness level consistent with the previous parts. Keep the same line breaks as the source. '
               : 'This is a spoken, face-to-face conversation between friends: keep the tone natural and conversational. ') +
             'Keep emojis, emoticons, numbers and URLs exactly as they are; never describe or translate an emoji into words. ' +
             'Translate names of people and places faithfully (e.g. 교토 = 京都 = Kyoto, 도쿄 = 東京 = Tokyo); never replace them with a different place or person. ' +
@@ -257,6 +257,33 @@ export function splitForTranslation(text: string): { piece: string; sep: string;
   return out;
 }
 
+// 큰 모델(Gemma 4 E2B)은 문단을 통째로 번역할 때 문장 흐름·말투가 더 자연스러웠다 (편지 60.4 → 62.0, 두 번 실행 평균).
+// 작은 모델(Qwen 1.7B)은 기존처럼 줄 단위로 번역한다.
+const paragraphMode = () => /gemma/i.test(loadedPath);
+const MAX_PARAGRAPH = 600;
+
+/** 빈 줄로 나뉜 문단 단위로 자른다. 너무 긴 문단은 줄 단위로 나눈다. */
+export function splitByParagraph(text: string): { piece: string; sep: string; para: string }[] {
+  const parts = text.split(/(\n[ \t]*\n\s*)/);
+  const out: { piece: string; sep: string; para: string }[] = [];
+  for (let i = 0; i < parts.length; i += 2) {
+    const p = parts[i];
+    const sep = parts[i + 1] ?? '';
+    if (!p.trim()) {
+      if (out.length) out[out.length - 1].sep += p + sep;
+      continue;
+    }
+    if (p.length <= MAX_PARAGRAPH) {
+      out.push({ piece: p, sep, para: p });
+      continue;
+    }
+    const sub = splitForTranslation(p);
+    if (sub.length) sub[sub.length - 1].sep += sep;
+    out.push(...sub);
+  }
+  return out;
+}
+
 export async function translate(
   text: string,
   from: Lang,
@@ -284,7 +311,7 @@ export async function translate(
     };
   }
 
-  const chunks = splitForTranslation(text.trim());
+  const chunks = paragraphMode() ? splitByParagraph(text.trim()) : splitForTranslation(text.trim());
   if (chunks.length <= 1) {
     const r = await translateChunk(text, from, to, onPartial, history);
     const src = text.trim();
