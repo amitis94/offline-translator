@@ -49,6 +49,23 @@ def tatoeba(lang, n, guard, rng):
     return out
 
 
+def wikipedia_ja(n, guard, rng):
+    """일본어 위키백과 문장 (CC BY-SA 4.0). 설명문·시사 어휘를 넓히는 용도. 스트리밍으로 앞부분만 읽는다."""
+    from datasets import load_dataset
+    ds = load_dataset("wikimedia/wikipedia", "20231101.ja", split="train", streaming=True)
+    out, seen = [], set()
+    for art in ds.shuffle(seed=rng.randint(0, 10**6), buffer_size=10_000):
+        sents = [x.strip() + "。" for x in art["text"].split("。") if 15 <= len(x.strip()) <= 90 and "\n" not in x.strip()]
+        for t in rng.sample(sents, min(2, len(sents))):  # 한 문서에서 두 문장까지만 → 주제가 고르게
+            k = norm(t)
+            if k not in seen and not guard.leaks(t) and not re.search(r"[|{}=\[\]]", t):
+                seen.add(k)
+                out.append(t)
+        if len(out) >= n:
+            return out[:n]
+    return out
+
+
 def write_letters(client, model, n, rng):
     def one(i):
         r = random.Random(i)
@@ -69,6 +86,7 @@ def main():
     ap.add_argument("--tatoeba-ja", type=int, default=9000)
     ap.add_argument("--tatoeba-ko", type=int, default=3000)
     ap.add_argument("--tatoeba-en", type=int, default=1500)
+    ap.add_argument("--wiki-ja", type=int, default=0, help="일본어 위키백과 문장 수 (예: 4000)")
     ap.add_argument("--letters", type=int, default=1500)
     ap.add_argument("--api", default="http://localhost:8000/v1")
     ap.add_argument("--teacher", default="google/gemma-4-31B-it")
@@ -82,6 +100,10 @@ def main():
             for i, t in enumerate(tatoeba(lang, n, guard, rng)):
                 rows.append({"id": f"tat-{lang}-{i}", "lang": lang, "text": t, "letter": False})
             print(lang, "tatoeba", sum(r["lang"] == lang for r in rows))
+    if a.wiki_ja:
+        for i, t in enumerate(wikipedia_ja(a.wiki_ja, guard, rng)):
+            rows.append({"id": f"wiki-ja-{i}", "lang": "ja", "text": t, "letter": False})
+        print("ja wikipedia", a.wiki_ja)
     if a.letters:
         from openai import OpenAI
         client = OpenAI(base_url=a.api, api_key="x")
