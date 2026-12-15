@@ -106,17 +106,20 @@ function Main() {
     return h;
   }, []);
 
+  const [loadStep, setLoadStep] = useState('');
   const loadModels = useCallback(async () => {
     setPhase('loading');
     setError('');
     try {
       if (asrModel.url) {
+        setLoadStep(`음성 인식 준비 중 · ${asrModel.label}`);
         setAsrEngine('whisper');
         await loadAsr(modelUri(asrModel));
       } else {
         setAsrEngine('device');
       }
       setLoadedAsrId(asrModel.id);
+      setLoadStep(`번역 모델 불러오는 중 · ${mtModel.label}`);
       await loadTranslator(modelUri(mtModel));
       setLoadedMtId(mtModel.id);
       saveSettings({ asrId: asrModel.id, mtId: mtModel.id });
@@ -297,6 +300,22 @@ function Main() {
     return opts[(opts.indexOf(l) + 1) % opts.length];
   };
 
+  // ---------- 화면: 시작 로딩 (모델 확인·불러오기 동안 설정 화면 대신 보여 준다) ----------
+  if (phase === 'checking' || phase === 'loading') {
+    return (
+      <View style={[s.root, s.splash, { paddingTop: insets.top, paddingBottom: insets.bottom }]}>
+        <StatusBar style="dark" />
+        <Text style={s.splashTitle}>오프라인 번역기</Text>
+        <Text style={s.splashSub}>한국어 · 日本語 · English</Text>
+        <ActivityIndicator size="large" color="#2F6FED" style={{ marginTop: 32 }} />
+        <Text style={[s.meta, { marginTop: 16, textAlign: 'center' }]}>
+          {phase === 'checking' ? '모델 확인 중…' : loadStep || '불러오는 중…'}
+        </Text>
+        <Text style={[s.meta, { marginTop: 4, textAlign: 'center' }]}>인터넷 없이 기기 안에서만 번역해요</Text>
+      </View>
+    );
+  }
+
   // ---------- 화면: 모델 준비 ----------
   if (phase !== 'ready') {
     return (
@@ -406,7 +425,7 @@ function Main() {
         {!!error && <Text style={s.err}>{error}</Text>}
 
         <Pressable
-          disabled={!needed.every((m) => have[m.id]) || phase === 'loading'}
+          disabled={!needed.every((m) => have[m.id])}
           style={[s.bigBtn, !needed.every((m) => have[m.id]) && s.disabled]}
           onPress={async () => {
             if (loadedMtId === mtId && loadedAsrId === asrId) {
@@ -417,11 +436,7 @@ function Main() {
             setLoadedMtId(null);
             loadModels();
           }}>
-          {phase === 'loading' || phase === 'checking' ? (
-            <ActivityIndicator color="#fff" />
-          ) : (
-            <Text style={s.bigBtnText}>시작하기</Text>
-          )}
+          <Text style={s.bigBtnText}>시작하기</Text>
         </Pressable>
 
         <Text style={s.section}>받아 둔 모델 정리</Text>
@@ -609,6 +624,9 @@ const s = StyleSheet.create({
   backText: { fontSize: 16, color: '#2F6FED', fontWeight: '600' },
   link: { color: '#2F6FED', fontWeight: '600' },
   title: { fontSize: 26, fontWeight: '700', marginHorizontal: 20, marginTop: 24 },
+  splash: { alignItems: 'center', justifyContent: 'center', paddingHorizontal: 32 },
+  splashTitle: { fontSize: 30, fontWeight: '800', color: '#111' },
+  splashSub: { fontSize: 15, color: '#666', marginTop: 8 },
   sub: { fontSize: 14, color: '#555', marginHorizontal: 20, marginTop: 6 },
   section: { fontSize: 15, fontWeight: '600', marginHorizontal: 20, marginTop: 24, marginBottom: 8 },
   card: { marginHorizontal: 20, marginBottom: 8, padding: 14, borderRadius: 12, backgroundColor: '#fff', borderWidth: 1, borderColor: '#E3E5E8' },
