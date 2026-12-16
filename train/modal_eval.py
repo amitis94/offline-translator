@@ -3,6 +3,7 @@
   - 편지: --data-dir 의 letter_ja.txt 를 앱처럼 통째로 번역해 letter_ref_ko.txt 와 chrF 비교 (시드 42, 7 평균)
 
   modal run train/modal_eval.py --data-dir C:\\lora
+  modal run train/modal_eval.py --data-dir C:\\lora --skip-travel --letter-models lora-line,base-line   # 편지를 줄 단위로
 결과: 화면에 요약 표, --data-dir\\eval_out\\ 에 보고서·번역 결과 파일.
 LoRA GGUF는 modal_train.py 가 만든 볼륨(gemma4-lora-out)의 파일을 쓴다 (PC에서 올릴 필요 없음).
 """
@@ -67,7 +68,12 @@ def letter(job):
     model, seed, src = job
     sh = prepare()
     pathlib.Path("/tmp/src.txt").write_text(src, encoding="utf-8")
-    sh(f"cd /root/ot && EVAL_SEED={seed} EVAL_THREADS={CPUS} node eval/dist/letter.cjs --model {MODELS[model]} "
+    path = MODELS[model.removesuffix("-line")]
+    if model.endswith("-line"):  # 파일 이름에 gemma가 없으면 앱이 문단 대신 줄 단위로 번역한다 (translator.ts paragraphMode)
+        pathlib.Path("/tmp/m.gguf").unlink(missing_ok=True)
+        pathlib.Path("/tmp/m.gguf").symlink_to(path)
+        path = "/tmp/m.gguf"
+    sh(f"cd /root/ot && EVAL_SEED={seed} EVAL_THREADS={CPUS} node eval/dist/letter.cjs --model {path} "
        f"--src /tmp/src.txt --out /tmp/out.txt")
     return model, seed, pathlib.Path("/tmp/out.txt").read_text(encoding="utf-8")
 
@@ -93,7 +99,7 @@ def letter_chrf(hyp: str, ref: str) -> float:
 
 
 @app.local_entrypoint()
-def main(data_dir: str = ".", skip_travel: bool = False):
+def main(data_dir: str = ".", skip_travel: bool = False, letter_models: str = "base,lora"):
     d = pathlib.Path(data_dir)
     outdir = d / "eval_out"
     outdir.mkdir(exist_ok=True)
@@ -101,7 +107,7 @@ def main(data_dir: str = ".", skip_travel: bool = False):
     src, ref = (d / "letter_ja.txt"), (d / "letter_ref_ko.txt")
     letters = {}
     if src.exists() and ref.exists():
-        jobs = [(m, s, src.read_text(encoding="utf-8")) for m in MODELS for s in SEEDS]
+        jobs = [(m, s, src.read_text(encoding="utf-8")) for m in letter_models.split(",") for s in SEEDS]
         for m, s, text in letter.map(jobs):
             (outdir / f"letter-{m}-seed{s}.txt").write_text(text, encoding="utf-8")
             letters.setdefault(m, []).append(letter_chrf.remote(text, ref.read_text(encoding="utf-8")))
@@ -118,8 +124,8 @@ def main(data_dir: str = ".", skip_travel: bool = False):
             (outdir / f"travel-{m}-summary.json").write_text(json.dumps(r["summary"], ensure_ascii=False, indent=1), encoding="utf-8")
             summary[m] = r["summary"]
     print("\n===== 결과 =====")
-    for m in MODELS:
-        if m in letters:
+    for m in letters:
+        if True:
             print(f"[{m}] 편지 chrF: {letters[m]} → 평균 {sum(letters[m]) / len(letters[m]):.1f}")
     for m, s in summary.items():
         for dk, g in s["groups"].items():
