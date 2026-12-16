@@ -8,6 +8,9 @@ PC에서 (Windows PowerShell 또는 Anaconda Prompt):
   modal volume get gemma4-lora-out gemma4-e2b-ko-lora-Q4_K_M.gguf .   # 결과 GGUF 내려받기 (3.2GB)
 
 --data-dir 폴더에는 gemini.jsonl 과 slang.reviewed.jsonl 을 둔다.
+GPU 바꾸기: --gpu L40S / H100. T4·L4·A10은 메모리나 bf16 문제로 쓰지 않는다.
+Modal은 GPU를 쓰려면 결제 수단 등록이 필요하다. 매달 $30 크레딧이 먼저 차감되고, Usage & Billing에서 Spend limit을 $0으로 두면
+크레딧을 넘는 순간 멈춰서 실제 청구가 생기지 않는다.
 실행 중 PC 창을 닫으면 멈춘다. 창을 닫아도 계속 돌게 하려면 `modal run --detach ...`.
 """
 import pathlib
@@ -56,9 +59,10 @@ def train(files: dict, bench: bool, epochs: float, branch: str):
 
 
 @app.local_entrypoint()
-def main(data_dir: str = ".", bench: bool = False, epochs: float = 1.0, branch: str = BRANCH):
+def main(data_dir: str = ".", bench: bool = False, epochs: float = 1.0, branch: str = BRANCH, gpu: str = "A100-80GB"):
     d = pathlib.Path(data_dir)
     missing = [f for f in FILES if not (d / f).exists()]
     if missing:
         raise SystemExit(f"{d.resolve()} 에 {missing} 파일이 없습니다")
-    train.remote({f: (d / f).read_bytes() for f in FILES}, bench, epochs, branch)
+    fn = train if gpu == "A100-80GB" else train.with_options(gpu=gpu)  # 예: --gpu L40S (48GB, 더 싸고 조금 느림)
+    fn.remote({f: (d / f).read_bytes() for f in FILES}, bench, epochs, branch)
