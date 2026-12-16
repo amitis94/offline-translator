@@ -5,6 +5,7 @@ PC에서 (Windows PowerShell 또는 Anaconda Prompt):
   modal setup                                           # 브라우저가 열리면 로그인 (처음 한 번)
   modal run train/modal_train.py --data-dir C:\\lora --bench     # 5~10분: 예상 학습 시간만 확인
   modal run train/modal_train.py --data-dir C:\\lora             # 본 학습 + GGUF (약 1~1.5시간)
+  modal run train/modal_train.py --convert-only                  # 학습은 됐는데 변환만 실패했을 때
   modal volume get gemma4-lora-out gemma4-e2b-ko-lora-Q4_K_M.gguf .   # 결과 GGUF 내려받기 (3.2GB)
 
 --data-dir 폴더에는 gemini.jsonl 과 slang.reviewed.jsonl 을 둔다.
@@ -32,7 +33,7 @@ image = (
 
 
 @app.function(image=image, gpu="A100-80GB", memory=65536, timeout=4 * 3600, volumes={"/out": vol})
-def train(files: dict, bench: bool, epochs: float, branch: str):
+def train(files: dict, bench: bool, epochs: float, branch: str, convert_only: bool = False):
     import subprocess
 
     def sh(cmd):
@@ -40,6 +41,13 @@ def train(files: dict, bench: bool, epochs: float, branch: str):
         subprocess.run(cmd, shell=True, check=True)
 
     sh(f"git clone -q -b {branch} https://github.com/amitis94/offline-translator /root/ot")
+    if convert_only:  # 학습은 끝났고 변환만 다시: 볼륨의 어댑터로 병합 → GGUF
+        sh("cd /root/ot/train && python merge_lora.py /out/lora /root/out/merged")
+        sh(f"cd /root && bash /root/ot/train/05_gguf.sh /root/out/merged /root/out/{GGUF}")
+        sh(f"cp /root/out/{GGUF} /out/{GGUF} && ls -lh /out")
+        vol.commit()
+        print(f"\n완료: modal volume get gemma4-lora-out {GGUF} .")
+        return
     inp = pathlib.Path("/root/in")
     inp.mkdir()
     for name, data in files.items():
@@ -59,10 +67,12 @@ def train(files: dict, bench: bool, epochs: float, branch: str):
 
 
 @app.local_entrypoint()
-def main(data_dir: str = ".", bench: bool = False, epochs: float = 1.0, branch: str = BRANCH, gpu: str = "A100-80GB"):
+def main(data_dir: str = ".", bench: bool = False, epochs: float = 1.0, branch: str = BRANCH, gpu: str = "A100-80GB",
+         convert_only: bool = False):
     d = pathlib.Path(data_dir)
     missing = [f for f in FILES if not (d / f).exists()]
-    if missing:
+    if missing and not convert_only:
         raise SystemExit(f"{d.resolve()} 에 {missing} 파일이 없습니다")
     fn = train if gpu == "A100-80GB" else train.with_options(gpu=gpu)  # 예: --gpu L40S (48GB, 더 싸고 조금 느림)
-    fn.remote({f: (d / f).read_bytes() for f in FILES}, bench, epochs, branch)
+    files = {} if convert_only else {f: (d / f).read_bytes() for f in FILES}
+    fn.remote(files, bench, epochs, branch, convert_only)
