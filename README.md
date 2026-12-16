@@ -15,12 +15,13 @@
 - **앞 대화 문맥**: 같은 대화 안의 직전 몇 마디를 참고해 생략된 주어·지시어를 맞춥니다. 끌 수 있습니다.
 - **긴 글**: 편지 같은 긴 글은 문단 단위로 흐름을 살려 번역합니다.
 - **후리가나**: 일본어 한자 위에 읽는 법을 표시합니다.
+- **화면 언어**: 한국어 · 日本語 · English 중에서 고를 수 있습니다.
 
 ## 구성
 | 기능 | 사용 기술 | 모델 (라이선스) |
 |---|---|---|
 | 앱 | React Native + Expo (개발 빌드) | |
-| 번역 | llama.cpp (`llama.rn`) | Gemma 4 E2B Q4_K_M 3.2GB 기본 (Apache-2.0) / 가벼운 기기용 Qwen3 1.7B Q8_0·Q4_K_M (Apache-2.0) |
+| 번역 | llama.cpp (`llama.rn`) | Gemma 4 E2B 한일 특화 LoRA Q4_K_M 3.2GB 기본, Gemma 4 E2B 원본 선택 가능 (Apache-2.0) |
 | 음성 인식 | 폰 내장 온디바이스 인식(`expo-speech-recognition`) 기본, 없는 폰은 whisper.cpp(`whisper.rn`) | Whisper base / small / large-v3-turbo (MIT) |
 | 음성 출력 | OS 내장 TTS (`expo-speech`) | |
 | 후리가나 | kuromoji.js | IPADIC 사전 |
@@ -30,7 +31,6 @@
 
 ### 권장 사양
 - 기본 모델(Gemma 4 E2B): RAM 8GB 이상 (갤럭시 S25 Ultra에서 편지 한 통 약 86초, 앱 메모리 약 5GB)
-- RAM 4~6GB 기기: 모델 화면에서 Qwen3 1.7B를 고르세요.
 - Android 8.0(API 26) 이상, arm64 기기.
 
 ## 번역 품질 평가
@@ -39,8 +39,8 @@
 
 ## 주의
 - 번역은 틀릴 수 있습니다. 병원·법률·안전처럼 중요한 상황에서는 꼭 사람에게 확인하세요.
-- 대화 기록은 기기 안에만 저장되며, 앱의 '새 대화' 버튼이나 설정에서 지울 수 있습니다.
+- 대화 기록은 기기 안에만 저장되며, 번역 화면의 '지우기'로 골라서 또는 전부 지울 수 있습니다.
 
 ## 라이선스
 앱 소스 코드는 [MIT](LICENSE)입니다. 앱이 내려받는 모델은 각자의 라이선스를 따릅니다:
-Gemma 4 (Apache-2.0), Qwen3 (Apache-2.0), Whisper (MIT). 추론 엔진 llama.cpp·whisper.cpp는 MIT입니다.
+Gemma 4 (Apache-2.0), Whisper (MIT). 추론 엔진 llama.cpp·whisper.cpp는 MIT입니다.
