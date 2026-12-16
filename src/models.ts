@@ -71,9 +71,18 @@ export const MODELS: ModelSpec[] = [
     fileName: 'Qwen3-1.7B-Q4_K_M.gguf',
   },
   {
+    id: 'gemma4-e2b-ko-lora-q4',
+    kind: 'mt',
+    label: 'Gemma 4 E2B 한일 특화 (기본 · 권장)',
+    license: 'Apache-2.0',
+    sizeMB: 3200,
+    url: 'https://huggingface.co/takemehome/gemma4-e2b-ko-ja-lora-GGUF/resolve/main/gemma4-e2b-ko-lora-Q4_K_M.gguf?download=true',
+    fileName: 'gemma4-e2b-ko-lora-Q4_K_M.gguf',
+  },
+  {
     id: 'gemma4-e2b-q4',
     kind: 'mt',
-    label: 'Gemma 4 E2B (기본 · 고품질)',
+    label: 'Gemma 4 E2B (원본 · 편지 문단 번역)',
     license: 'Apache-2.0',
     sizeMB: 3200,
     url: 'https://huggingface.co/bartowski/google_gemma-4-E2B-it-GGUF/resolve/main/google_gemma-4-E2B-it-Q4_K_M.gguf?download=true',
@@ -93,7 +102,7 @@ export const MODELS: ModelSpec[] = [
 // 처음 설치한 사용자가 받는 기본 세팅. 새 모델(예: LoRA로 다듬은 GGUF)로 바꿀 때는
 // 위 MODELS 목록에 항목을 하나 추가하고 아래 DEFAULT_MT 값만 바꾸면 된다.
 export const DEFAULT_ASR = 'device-asr';
-export const DEFAULT_MT = 'gemma4-e2b-q4';
+export const DEFAULT_MT = 'gemma4-e2b-ko-lora-q4';
 
 const modelDir = () => `${Paths.document.uri.replace(/\/?$/, '/')}models/`;
 
