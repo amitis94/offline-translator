@@ -1,69 +1,75 @@
+# 앱 아이콘 생성: 베이지 배경 + 편지 봉투(가·あ 손글씨) + 와이파이 끔 우표.
+# 필요한 글꼴(모두 SIL OFL, google/fonts 저장소):
+#   /tmp/fonts/Gaegu-Bold.ttf, /tmp/fonts/Yomogi-Regular.ttf
+# 실행: python3 scripts/make-icon.py  -> assets/ 아래 아이콘 파일을 덮어쓴다.
+import math
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
-F='/tmp/font/kr.otf'
-S=4  # supersample
+FD = '/tmp/fonts/'
+S = 3
+BEIGE = (238, 224, 198); PAPER = (255, 255, 255); LINE = (220, 200, 170)
+RED = (232, 72, 85); BROWN = (84, 58, 38); WHITE = (255, 255, 255)
 
-def gradient(n):
-    im=Image.new('RGBA',(n,n))
-    a=(47,111,237); b=(91,140,255); c=(34,82,200)
-    px=im.load()
-    for y in range(n):
-        for x in range(n):
-            t=(x+y)/(2*n)
-            col=tuple(int(c[i]*(1-t)+b[i]*t) for i in range(3))
-            px[x,y]=col+(255,)
-    return im
+def glyph(d, ch, box, color, fp, scale, sw=0):
+    x0, y0, x1, y1 = box
+    f = ImageFont.truetype(FD + fp, int((y1 - y0) * scale))
+    l, t, r, b = d.textbbox((0, 0), ch, font=f, stroke_width=sw)
+    d.text(((x0 + x1) / 2 - (l + r) / 2, (y0 + y1) / 2 - (t + b) / 2), ch, font=f, fill=color, stroke_width=sw, stroke_fill=color)
 
-def bubble(d, box, fill, tail):  # tail: 'bl' or 'br'
-    x0,y0,x1,y1=box
-    r=(y1-y0)*0.28
-    d.rounded_rectangle(box, radius=r, fill=fill)
-    w=x1-x0; h=y1-y0
-    if tail=='bl':
-        d.polygon([(x0+w*0.18,y1-2),(x0+w*0.08,y1+h*0.26),(x0+w*0.40,y1-2)], fill=fill)
-    else:
-        d.polygon([(x1-w*0.18,y1-2),(x1-w*0.08,y1+h*0.26),(x1-w*0.40,y1-2)], fill=fill)
+def nowifi(d, cx, cy, s, col, w):
+    for r in (s, s * .64, s * .30):
+        d.arc((cx - r, cy - r, cx + r, cy + r), 225, 315, fill=col, width=w)
+    d.ellipse((cx - w * 1.1, cy - w * 1.1, cx + w * 1.1, cy + w * 1.1), fill=col)
+    p = [(cx - s * .7, cy - s * 1.0), (cx + s * .7, cy + s * .15)]
+    d.line(p, fill=RED, width=int(w * 3)); d.line(p, fill=col, width=int(w * 1.1))
 
-def glyph(d, ch, box, color, scale=0.62):
-    x0,y0,x1,y1=box
-    size=int((y1-y0)*scale)
-    f=ImageFont.truetype(F,size)
-    l,t,r,b=d.textbbox((0,0),ch,font=f)
-    d.text(((x0+x1)/2-(l+r)/2,(y0+y1)/2-(t+b)/2),ch,font=f,fill=color)
-
-def foreground(n, mono=False, scale_area=1.0):
-    N=n*S
-    im=Image.new('RGBA',(N,N),(0,0,0,0))
-    d=ImageDraw.Draw(im)
-    # 두 말풍선을 아이콘 중앙 영역(scale_area)에 배치
-    def P(v): return N*(0.5+(v-0.5)*scale_area)
-    b1=(P(0.12),P(0.14),P(0.58),P(0.50))
-    b2=(P(0.42),P(0.50),P(0.88),P(0.86))
-    white=(255,255,255,255)
-    second=(255,255,255,255) if mono else (255,214,107,255)
-    # 그림자
-    if not mono:
-        sh=Image.new('RGBA',(N,N),(0,0,0,0)); sd=ImageDraw.Draw(sh)
-        bubble(sd,tuple(v+N*0.012 for v in b2),(0,0,40,90),'br')
-        sh=sh.filter(ImageFilter.GaussianBlur(N*0.012)); im.alpha_composite(sh)
-    bubble(d,b1,white,'bl')
+def stamp(im, N, box, mono=False, tilt=8):
+    x0, y0, x1, y1 = box; w = x1 - x0; h = y1 - y0; pad = w * .12; r = w * .06
+    size = (int(w + pad * 2), int(h + pad * 2)); bx = (pad, pad, pad + w, pad + h)
+    m = Image.new('L', size, 0); md = ImageDraw.Draw(m); md.rectangle(bx, fill=255)
+    nx = max(3, round(w / (r * 2.7))); ny = max(3, round(h / (r * 2.7)))
+    for i in range(nx + 1):
+        t = pad + w * i / nx
+        for yy in (pad, pad + h): md.ellipse((t - r, yy - r, t + r, yy + r), fill=0)
+    for i in range(ny + 1):
+        t = pad + h * i / ny
+        for xx in (pad, pad + w): md.ellipse((xx - r, t - r, xx + r, t + r), fill=0)
+    P = Image.new('RGBA', size, (0, 0, 0, 0)); P.paste(Image.new('RGBA', size, PAPER + (255,)), (0, 0), m)
+    pd = ImageDraw.Draw(P); ib = (pad + r * 1.9, pad + r * 1.9, pad + w - r * 1.9, pad + h - r * 1.9)
     if mono:
-        # 겹치는 부분을 구분하려고 테두리만 비움
-        bubble(d,tuple([b2[0]-N*0.02,b2[1]-N*0.02,b2[2]+N*0.02,b2[3]+N*0.02]),(0,0,0,0),'br')
-    bubble(d,b2,second,'br')
-    glyph(d,'가',(b1[0],b1[1],b1[2]-(b1[2]-b1[0])*0.12,b1[3]),(0,0,0,0) if mono else (47,111,237,255))
-    glyph(d,'あ',b2,(0,0,0,0) if mono else (120,72,0,255))
-    return im.resize((n,n),Image.LANCZOS)
+        pd.rectangle(ib, fill=(0, 0, 0, 0))
+    else:
+        pd.rectangle(ib, fill=RED)
+        nowifi(pd, (ib[0] + ib[2]) / 2, (ib[1] + ib[3]) / 2 + (ib[3] - ib[1]) * .18, (ib[2] - ib[0]) * .42, WHITE, int((ib[2] - ib[0]) * .055))
+    P = P.rotate(tilt, resample=Image.BICUBIC)
+    if not mono:
+        sh = Image.new('RGBA', size, (0, 0, 0, 0)); sh.paste(Image.new('RGBA', size, (90, 60, 30, 90)), (0, 0), P.split()[3])
+        sh = sh.filter(ImageFilter.GaussianBlur(N * .012)); im.alpha_composite(sh, (int(x0 - pad + N * .008), int(y0 - pad + N * .014)))
+    im.alpha_composite(P, (int(x0 - pad), int(y0 - pad)))
 
-# 안드로이드 적응형 아이콘
-gradient(512).save('/tmp/icon/android-icon-background.png')
-foreground(512, scale_area=0.68).save('/tmp/icon/android-icon-foreground.png')
-foreground(432, mono=True, scale_area=0.68).save('/tmp/icon/android-icon-monochrome.png')
-# iOS/일반 아이콘 (불투명 정사각형)
-full=gradient(1024); full.alpha_composite(foreground(1024, scale_area=0.86)); full.convert('RGB').save('/tmp/icon/icon.png')
-# 스플래시·파비콘
-foreground(1024, scale_area=0.9).save('/tmp/icon/splash-icon.png')
-fav=gradient(48); fav.alpha_composite(foreground(48, scale_area=0.95)); fav.save('/tmp/icon/favicon.png')
-# 미리보기 (원형 마스크)
-pv=gradient(512); pv.alpha_composite(foreground(512, scale_area=0.68))
-m=Image.new('L',(512,512),0); ImageDraw.Draw(m).ellipse((0,0,511,511),fill=255)
-out=Image.new('RGBA',(512,512),(246,247,249,255)); out.paste(pv,(0,0),m); out.save('/tmp/icon/preview.png')
+def foreground(n, area=1.0, mono=False):
+    """투명 배경 위 봉투+우표. area<1 이면 가운데로 줄여 안드로이드 안전 영역에 맞춘다."""
+    N = n * S; im = Image.new('RGBA', (N, N), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
+    def P(v): return N * (.5 + (v - .5) * area)
+    eb = (P(.10), P(.32), P(.78), P(.80)); lw = max(2, int(N * .012 * area))
+    if mono:
+        d.rounded_rectangle(eb, radius=N * .04 * area, fill=(255, 255, 255, 255))
+        ink = (0, 0, 0, 0)
+    else:
+        d.rounded_rectangle(eb, radius=N * .04 * area, fill=PAPER, outline=LINE, width=lw)
+        d.line([(eb[0] + lw, eb[1] + lw), ((eb[0] + eb[2]) / 2, (eb[1] + eb[3]) / 2), (eb[2] - lw, eb[1] + lw)], fill=LINE, width=lw, joint='curve')
+    mid = (eb[0] + eb[2]) / 2; top = eb[1] + N * .12 * area
+    glyph(d, '가', (eb[0] + N * .04 * area, top, mid, eb[3]), (0, 0, 0, 0) if mono else BROWN, 'Gaegu-Bold.ttf', .78)
+    glyph(d, 'あ', (mid, top, eb[2] - N * .04 * area, eb[3]), (0, 0, 0, 0) if mono else RED, 'Yomogi-Regular.ttf', .64, int(N * .006 * area))
+    stamp(im, N, (P(.58), P(.12), P(.86), P(.44)), mono=mono)
+    return im.resize((n, n), Image.LANCZOS)
+
+def solid(n): return Image.new('RGBA', (n, n), BEIGE + (255,))
+
+if __name__ == '__main__':
+    out = 'assets/'
+    solid(512).save(out + 'android-icon-background.png')
+    foreground(512, area=.70).save(out + 'android-icon-foreground.png')
+    foreground(432, area=.70, mono=True).save(out + 'android-icon-monochrome.png')
+    full = solid(1024); full.alpha_composite(foreground(1024)); full.convert('RGB').save(out + 'icon.png')
+    foreground(1024, area=.9).save(out + 'splash-icon.png')
+    fav = solid(48); fav.alpha_composite(foreground(48)); fav.save(out + 'favicon.png')
