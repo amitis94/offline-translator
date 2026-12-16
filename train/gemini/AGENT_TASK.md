@@ -54,7 +54,7 @@ python 01_sources.py --tatoeba-ja 9000 --tatoeba-ko 3000 --tatoeba-en 1500 --wik
 
 ## 3. 확인 (공통)
 ```bash
-python 03_build.py --pairs data/gemini.jsonl --min-rt 35
+python 03_build.py --pairs data/gemini.jsonl
 ```
 - `kept N/M` 에서 N이 M의 85% 이상이면 정상. 많이 빠지면 `data/rejected_sample.jsonl`을 열어 원인을 사용자에게 보고한다.
 - 무작위 30쌍을 골라 사용자에게 보여 주고 품질을 확인받는다 (특히 일→한 말투).

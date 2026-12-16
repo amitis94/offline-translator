@@ -10,6 +10,9 @@ from common import DATA, HANGUL, KANA_KANJI, LeakGuard, eval_sentences, norm, re
 from prompts import system_prompt
 
 LEAK = re.compile(r"(translation|translate|번역|翻訳|note:|참고:|\*\*)", re.I)
+# です/ます 원문을 반말로 옮긴 일→한 쌍: 앱 규칙(です/ます → 해요체)과 어긋나 존댓말이 무너지는 원인이 된다
+JA_POLITE = re.compile(r"(です|ます|ました|でした|ません|ください|でしょう|ましょう)[。？！?!」）\s]*$")
+KO_POLITE = re.compile(r"(요|니다|니까|세요|시오|죠)[.?!。~…\s\"')]*$")
 RATIO = {("ja", "ko"): (0.6, 2.0), ("ko", "ja"): (0.5, 1.7), ("ja", "en"): (1.0, 6.0),
          ("ko", "en"): (1.0, 6.0), ("en", "ko"): (0.15, 1.0), ("en", "ja"): (0.15, 1.0)}
 
@@ -23,6 +26,8 @@ def ok(p, min_rt):
     if t == "ja" and HANGUL.search(out):
         return False
     if t == "en" and (HANGUL.search(out) or KANA_KANJI.search(out)):
+        return False
+    if s == "ja" and t == "ko" and JA_POLITE.search(p["source"].strip()) and not KO_POLITE.search(out.strip()):
         return False
     lo, hi = RATIO[(s, t)]
     r = len(norm(out)) / max(1, len(norm(p["source"])))
@@ -47,7 +52,7 @@ def load(paths):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--min-rt", type=float, default=35, help="역번역 chrF 최소값 (35~45 사이에서 조절)")
+    ap.add_argument("--min-rt", type=float, default=0, help="역번역 chrF 최소값. 짧은 문장은 맞는 번역도 20~30이 흔해 Gemini 데이터에는 0(끔) 권장")
     ap.add_argument("--val", type=int, default=300)
     ap.add_argument("--pairs", nargs="+", default=[str(DATA / "pairs.jsonl")])
     ap.add_argument("--exclude", nargs="*", default=[], help="평가용 원문 파일 (편지 원문 등)")

@@ -81,7 +81,7 @@ vllm serve google/gemma-4-31B-it --max-model-len 4096 --gpu-memory-utilization 0
 
 python 01_sources.py --exclude letter_ja.txt      # 편지 원문을 letter_ja.txt로 올려 두면 학습에서 뺀다
 python 02_translate.py                            # 끊겨도 다시 실행하면 이어서
-python 03_build.py --min-rt 35                    # rejected_sample.jsonl 몇 줄 읽어 보고 기준 조절
+python 03_build.py                    # rejected_sample.jsonl 몇 줄 읽어 보고 기준 조절
 kill %1                                           # 선생 서버 내리고 GPU 비우기
 
 python 04_train.py --bench                        # 예상 시간 확인
