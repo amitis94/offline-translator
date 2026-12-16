@@ -52,6 +52,18 @@ type Entry = {
   pending?: boolean;
 };
 
+const MAX_ENTRIES = 200;
+
+/** 폰에 설정된 언어 → 앱 언어 (ko / ja / 그 밖은 en) */
+function deviceLang(): Lang {
+  try {
+    const loc = Intl.DateTimeFormat().resolvedOptions().locale.toLowerCase();
+    if (loc.startsWith('ko')) return 'ko';
+    if (loc.startsWith('ja')) return 'ja';
+  } catch {}
+  return 'en';
+}
+
 type Phase = 'checking' | 'welcome' | 'setup' | 'loading' | 'ready';
 
 export default function App() {
@@ -80,7 +92,9 @@ function Main() {
   const [entries, setEntries] = useState<Entry[]>([]);
   const [busy, setBusy] = useState(false);
   const [recFor, setRecFor] = useState<Lang | null>(null);
-  const [autoSpeak, setAutoSpeak] = useState(true);
+  const [autoSpeak, setAutoSpeak] = useState(false);
+  const [useContext, setUseContext] = useState(true);
+  const [devInfo, setDevInfo] = useState(false);
   const [status, setStatus] = useState('');
   const [liveText, setLiveText] = useState('');
   const [furigana, setFurigana] = useState(true);
@@ -181,6 +195,20 @@ function Main() {
   useEffect(() => {
     (async () => {
       const saved = await loadSettings();
+      // 처음 실행: 폰 언어로 기본 언어 쌍을 정한다 (한국어 폰 → 한↔일, 일본어 폰 → 일↔한, 그 밖 → 영↔일)
+      const isLang = (x?: string): x is Lang => !!x && x in LANGS;
+      if (isLang(saved.langA) && isLang(saved.langB)) {
+        setLangA(saved.langA);
+        setLangB(saved.langB);
+      } else {
+        const dev = deviceLang();
+        setLangA(dev);
+        setLangB(dev === 'ja' ? 'ko' : 'ja');
+      }
+      if (saved.autoSpeak !== undefined) setAutoSpeak(saved.autoSpeak);
+      if (saved.useContext !== undefined) setUseContext(saved.useContext);
+      if (saved.devInfo !== undefined) setDevInfo(saved.devInfo);
+      if (saved.furigana !== undefined) setFurigana(saved.furigana);
       const a = MODELS.find((m) => m.id === saved.asrId) ? saved.asrId! : DEFAULT_ASR;
       const t = MODELS.find((m) => m.id === saved.mtId) ? saved.mtId! : DEFAULT_MT;
       setAsrId(a);
@@ -227,6 +255,13 @@ function Main() {
         setDictReady(true);
         preloadFurigana(setError);
       }
+      // 폰 내장 음성 인식: 인터넷 없이 쓰려면 두 언어의 음성 데이터가 폰에 있어야 한다 (안드로이드 시스템이 받는다)
+      if (!asrModel.url && Platform.OS === 'android') {
+        for (const l of [langA, langB]) {
+          setQuick({ step: `${LANGS[l].label} 음성 데이터 준비 중`, ratio: 1 });
+          await downloadDeviceLanguage(l).catch(() => null);
+        }
+      }
       await refresh();
       setQuick(null);
       loadModels();
@@ -236,6 +271,11 @@ function Main() {
       refresh();
     }
   };
+
+  // 언어 쌍을 바꾸면 기억해 두었다가 다음 실행 때 그대로 쓴다
+  useEffect(() => {
+    if (phase === 'ready') saveSettings({ langA, langB });
+  }, [langA, langB, phase]);
 
   // 화면 전환 애니메이션 (로딩 → 번역 화면이 부드럽게 이어지게)
   const fade = useRef(new Animated.Value(0)).current;
@@ -250,10 +290,15 @@ function Main() {
 
   const runTranslation = async (source: string, from: Lang, to: Lang, asrMs?: number) => {
     const id = `${Date.now()}`;
-    const history = entriesRef.current
-      .filter((e) => !e.pending && e.target && !e.target.startsWith('⚠️'))
-      .map((e) => ({ source: e.source, target: e.target }));
-    setEntries((es) => [{ id, from, to, source, target: '', asrMs, pending: true }, ...es]);
+    // 앞 대화 문맥: 켜져 있으면 직전 대화 몇 개를 함께 넘겨 생략된 주어·지시어를 맞춘다 (번역기 안에서 최근 3개, 각 200자만 쓴다)
+    const history = useContext
+      ? entriesRef.current
+          .filter((e) => !e.pending && e.target && !e.target.startsWith('⚠️'))
+          .slice(0, 3)
+          .map((e) => ({ source: e.source, target: e.target }))
+      : [];
+    // 채팅 기록은 최근 MAX_ENTRIES개만 남긴다 (아주 오래 켜 두어도 메모리가 늘지 않게)
+    setEntries((es) => [{ id, from, to, source, target: '', asrMs, pending: true }, ...es].slice(0, MAX_ENTRIES));
     const update = (patch: Partial<Entry>) =>
       setEntries((es) => es.map((e) => (e.id === id ? { ...e, ...patch } : e)));
     try {
@@ -358,7 +403,7 @@ function Main() {
           <Text style={s.welcomeItem}>✉︎  긴 편지도 문단 흐름을 살려 번역해요</Text>
           <Text style={s.welcomeItem}>🔒  입력한 내용은 기기 밖으로 나가지 않아요</Text>
           <Text style={[s.meta, { marginTop: 24 }]}>
-            처음 한 번 번역 모델({mtModel.label})과 음성 인식 모델을 받아야 해요. 약{' '}
+            처음 한 번 번역 모델({mtModel.label}){asrModel.url ? '과 음성 인식 모델' : ''}을 받아야 해요. 약{' '}
             {totalMB >= 1000 ? `${(totalMB / 1000).toFixed(1)}GB` : `${totalMB}MB`}이니 와이파이에서 받아 주세요.
           </Text>
           {quick ? (
@@ -574,6 +619,17 @@ function Main() {
           지금 고른 모델과 쓰고 있는 모델은 지울 수 없어요. 지운 모델은 다시 고르면 새로 받습니다.
         </Text>
 
+        <View style={[s.row, { marginHorizontal: 20, marginTop: 8 }]}>
+          <Text style={[s.meta, { flex: 1 }]}>개발자 정보 표시 (인식·번역 시간, 속도, 메모리)</Text>
+          <Switch
+            value={devInfo}
+            onValueChange={(v) => {
+              setDevInfo(v);
+              saveSettings({ devInfo: v });
+            }}
+          />
+        </View>
+
         <Text style={s.section}>정보 · 오픈소스 라이선스</Text>
         <Text style={[s.meta, { marginHorizontal: 20, marginBottom: 32, lineHeight: 19 }]}>
           모든 번역과 음성 인식은 기기 안에서만 처리되고, 입력한 내용은 어디에도 보내지 않아요.{'\n\n'}
@@ -624,11 +680,31 @@ function Main() {
         {dictReady && (
           <>
             <Text style={s.meta}>후리가나 </Text>
-            <Switch value={furigana} onValueChange={setFurigana} />
+            <Switch
+              value={furigana}
+              onValueChange={(v) => {
+                setFurigana(v);
+                saveSettings({ furigana: v });
+              }}
+            />
           </>
         )}
         <Text style={s.meta}> 읽기 </Text>
-        <Switch value={autoSpeak} onValueChange={setAutoSpeak} />
+        <Switch
+          value={autoSpeak}
+          onValueChange={(v) => {
+            setAutoSpeak(v);
+            saveSettings({ autoSpeak: v });
+          }}
+        />
+        <Text style={s.meta}> 문맥 </Text>
+        <Switch
+          value={useContext}
+          onValueChange={(v) => {
+            setUseContext(v);
+            saveSettings({ useContext: v });
+          }}
+        />
       </View>
 
       <FlatList
@@ -660,11 +736,12 @@ function Main() {
             )}
             <View style={s.row}>
               <Text style={[s.meta, { flex: 1 }]}>
-                {item.asrMs !== undefined ? `인식 ${(item.asrMs / 1000).toFixed(1)}s · ` : ''}
-                {item.mtMs !== undefined ? `번역 ${(item.mtMs / 1000).toFixed(1)}s` : item.pending ? '번역 중' : ''}
-                {item.tps ? ` · ${item.tps.toFixed(0)} tok/s` : ''}
-                {item.memMB ? ` · 메모리 ${item.memMB}MB` : ''}
-                {item.checking ? '  · 검증 중' : ''}
+                {item.pending ? '번역 중' : ''}
+                {devInfo && item.asrMs !== undefined ? `인식 ${(item.asrMs / 1000).toFixed(1)}s · ` : ''}
+                {devInfo && item.mtMs !== undefined ? `번역 ${(item.mtMs / 1000).toFixed(1)}s` : ''}
+                {devInfo && item.tps ? ` · ${item.tps.toFixed(0)} tok/s` : ''}
+                {devInfo && item.memMB ? ` · 메모리 ${item.memMB}MB` : ''}
+                {devInfo && item.checking ? '  · 검증 중' : ''}
                 {item.revised ? '  · ✎ 검증 후 고침' : ''}
                 {item.check !== undefined && item.check < 0.15 ? '  ⚠️ 뜻이 다를 수 있음' : ''}
               </Text>

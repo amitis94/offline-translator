@@ -92,7 +92,7 @@ export const MODELS: ModelSpec[] = [
 
 // 처음 설치한 사용자가 받는 기본 세팅. 새 모델(예: LoRA로 다듬은 GGUF)로 바꿀 때는
 // 위 MODELS 목록에 항목을 하나 추가하고 아래 DEFAULT_MT 값만 바꾸면 된다.
-export const DEFAULT_ASR = 'whisper-small-q5';
+export const DEFAULT_ASR = 'device-asr';
 export const DEFAULT_MT = 'gemma4-e2b-q4';
 
 const modelDir = () => `${Paths.document.uri.replace(/\/?$/, '/')}models/`;
@@ -136,7 +136,18 @@ export async function downloadModel(
 // 마지막으로 고른 모델을 기억해 다음 실행 때 그대로 쓴다
 const settingsUri = () => `${Paths.document.uri.replace(/\/?$/, '/')}settings.json`;
 
-export async function loadSettings(): Promise<{ asrId?: string; mtId?: string }> {
+export type Settings = {
+  asrId?: string;
+  mtId?: string;
+  langA?: string;
+  langB?: string;
+  autoSpeak?: boolean;
+  useContext?: boolean;
+  devInfo?: boolean;
+  furigana?: boolean;
+};
+
+export async function loadSettings(): Promise<Settings> {
   try {
     return JSON.parse(await Legacy.readAsStringAsync(settingsUri()));
   } catch {
@@ -144,8 +155,10 @@ export async function loadSettings(): Promise<{ asrId?: string; mtId?: string }>
   }
 }
 
-export async function saveSettings(s: { asrId: string; mtId: string }) {
-  await Legacy.writeAsStringAsync(settingsUri(), JSON.stringify(s)).catch(() => {});
+/** 바뀐 항목만 넘기면 기존 설정과 합쳐 저장한다 */
+export async function saveSettings(patch: Settings) {
+  const cur = await loadSettings();
+  await Legacy.writeAsStringAsync(settingsUri(), JSON.stringify({ ...cur, ...patch })).catch(() => {});
 }
 
 /** 받아 둔 모델 파일 크기(MB). 없으면 0 */
