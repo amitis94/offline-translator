@@ -1,47 +1,55 @@
-# 오프라인 번역기 데모 (한국어 · 日本語 · English)
+# 오프라인 번역기 (한국어 · 日本語 · English)
 
-인터넷 없이 휴대폰 안에서만 음성/텍스트를 번역하는 데모 앱입니다.
-처음 실행할 때 모델을 한 번 내려받고, 이후에는 비행기 모드에서도 동작합니다.
+인터넷 없이 **휴대폰 안에서만** 말과 글을 번역하는 앱입니다.
+일본 친구와 마주 앉아 대화하거나 편지를 주고받을 때, 비행기 모드에서도 쓸 수 있도록 만들었습니다.
 
-## 📱 Android 테스트 APK 받기
+## 📱 Android APK 받기
 **[최신 APK 다운로드](https://github.com/amitis94/offline-translator/releases/latest/download/offline-translator.apk)**
 
-폰의 크롬이나 삼성 인터넷에서 github.com에 로그인한 상태로 위 링크를 누르면 바로 받아집니다(비공개 저장소라 GitHub 앱에서는 안 열립니다). 받은 파일을 열고 "출처를 알 수 없는 앱 설치"를 허용하면 설치됩니다. 지난 빌드는 [Releases](https://github.com/amitis94/offline-translator/releases)에 있습니다.
+받은 파일을 열고 "출처를 알 수 없는 앱 설치"를 허용하면 설치됩니다. 처음 실행할 때 '시작하기'를 누르면
+번역 모델(약 3.2GB)을 한 번 받습니다. 와이파이에서 받아 주세요. 그 뒤로는 인터넷이 필요 없습니다.
+
+## 특징
+- **완전 오프라인**: 음성 인식과 번역 모두 기기 안에서 처리합니다. 입력한 내용은 어디에도 보내지 않습니다.
+- **대면 대화**: 🎤 버튼을 누르고 말한 뒤 다시 누르면 받아쓰기 → 번역 → (선택) 읽어 주기. 양쪽 화자 버튼이 따로 있습니다.
+- **앞 대화 문맥**: 같은 대화 안의 직전 몇 마디를 참고해 생략된 주어·지시어를 맞춥니다. 끌 수 있습니다.
+- **긴 글**: 편지 같은 긴 글은 문단 단위로 흐름을 살려 번역합니다.
+- **후리가나**: 일본어 한자 위에 읽는 법을 표시합니다.
 
 ## 구성
 | 기능 | 사용 기술 | 모델 (라이선스) |
 |---|---|---|
-| 앱 | React Native 0.88 + Expo SDK 58 (개발 빌드) | |
-| 음성 인식 | 기기 내장 온디바이스 인식(`expo-speech-recognition`) 또는 whisper.cpp (`whisper.rn`) | Whisper base 57MB 기본 / small 190MB / large-v3-turbo 574MB 선택 (MIT) |
-| 번역 | llama.cpp (`llama.rn`) | Qwen3-1.7B Q4_K_M, 1.28GB (Apache-2.0) 기본 / 고사양 비교용: Gemma 4 E2B 3.2GB, Qwen3 4B 2.5GB (모두 Apache-2.0) |
-| 음성 출력 | OS 내장 TTS (`expo-speech`) | 기기에 한·일·영 음성 데이터 필요 |
+| 앱 | React Native + Expo (개발 빌드) | |
+| 번역 | llama.cpp (`llama.rn`) | Gemma 4 E2B Q4_K_M 3.2GB 기본 (Apache-2.0) / 가벼운 기기용 Qwen3 1.7B Q8_0·Q4_K_M (Apache-2.0) |
+| 음성 인식 | 기기 내장 온디바이스 인식(`expo-speech-recognition`) 기본, whisper.cpp(`whisper.rn`) 선택 | Whisper base / small / large-v3-turbo (MIT) |
+| 음성 출력 | OS 내장 TTS (`expo-speech`) | |
+| 후리가나 | kuromoji.js | IPADIC 사전 |
 
-타깃: 2024년 엔트리급 (예: 갤럭시 A15/A25, RAM 4~6GB / iPhone SE 3, RAM 4GB). iOS 16.4 이상, Android 8.0(API 26) 이상, arm64.
+번역 품질을 높이기 위한 장치(용어집, 비슷한 예문 보여 주기, 출력 문자 제한, 반복 문장 제거 등)는 `src/quality.ts`, `src/translator.ts`에 있습니다.
+번역 모델을 바꾸려면 `src/models.ts`의 `MODELS`에 항목을 하나 추가하고 `DEFAULT_MT`를 바꾸면 됩니다.
 
-## 사용법
-- 상단에서 두 언어(A, B)를 고릅니다. 누르면 언어가 바뀌고 ⇄ 로 맞바꿉니다.
-- 아래 🎤 버튼을 **한 번 누르고** 말한 뒤 **다시 누르면** 받아쓰기 → 번역 → 읽어주기 순으로 진행됩니다. 왼쪽 버튼은 A 언어 화자, 오른쪽은 B 언어 화자용입니다.
-- 텍스트 입력은 A → B 방향으로 번역합니다.
-- 각 결과에 인식/번역 소요 시간이 표시되어 기기별 속도를 비교할 수 있습니다.
+### 권장 사양
+- 기본 모델(Gemma 4 E2B): RAM 8GB 이상 (갤럭시 S25 Ultra에서 편지 한 통 약 86초, 앱 메모리 약 5GB)
+- RAM 4~6GB 기기: 모델 화면에서 Qwen3 1.7B를 고르세요.
+- Android 8.0(API 26) 이상 arm64. iOS는 16.4 이상(직접 빌드 필요).
+
+## 번역 품질 평가
+`eval/`에 여행 상황 300문장 테스트셋과, 앱의 번역 코드를 그대로 PC에서 돌려 채점하는 도구가 있습니다.
+`src/translator.ts` 등을 바꾸면 GitHub Actions가 자동으로 채점합니다. 자세한 내용은 [eval/README.md](eval/README.md).
 
 ## 빌드
 네이티브 모듈을 쓰므로 Expo Go로는 실행되지 않습니다.
-
-### Android
 ```sh
 npm install
-npx expo run:android --variant release   # USB로 연결한 폰에 설치
+npx expo run:android --variant release   # Android (Android Studio, NDK 필요)
+npx expo run:ios --device --configuration Release   # iOS (Mac + Xcode 필요)
 ```
-Android Studio(SDK, NDK)가 필요합니다. GitHub에 올리면 `.github/workflows/android-apk.yml`이 APK를 만들어 줍니다.
+`main`에 push하면 `.github/workflows/android-apk.yml`이 APK를 만들어 Releases에 올립니다.
 
-### iOS (Mac + Xcode 필요)
-```sh
-npm install
-npx expo run:ios --device --configuration Release
-```
-무료 Apple ID로도 본인 기기에 7일간 설치할 수 있습니다. Xcode에서 Signing Team을 지정해야 합니다.
+## 주의
+- 번역은 틀릴 수 있습니다. 병원·법률·안전처럼 중요한 상황에서는 꼭 사람에게 확인하세요.
+- 대화 기록은 기기 안에만 저장되며, 앱의 '새 대화' 버튼이나 설정에서 지울 수 있습니다.
 
-## 알려진 제약
-- "실시간"은 문장 단위입니다. 말을 마친 뒤 받아쓰기와 번역이 진행됩니다.
-- Android 엔트리급(Mali GPU)은 CPU로 추론합니다. iOS는 Metal GPU를 씁니다.
-- 기기에 해당 언어 TTS 음성이 없으면 읽어주기가 동작하지 않습니다 (설정 > 텍스트 음성 변환에서 오프라인 음성 설치).
+## 라이선스
+앱 소스 코드는 [MIT](LICENSE)입니다. 앱이 내려받는 모델은 각자의 라이선스를 따릅니다:
+Gemma 4 (Apache-2.0), Qwen3 (Apache-2.0), Whisper (MIT). 추론 엔진 llama.cpp·whisper.cpp는 MIT입니다.
