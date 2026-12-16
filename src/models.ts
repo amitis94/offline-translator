@@ -55,7 +55,7 @@ export const MODELS: ModelSpec[] = [
     // 같은 모델의 8비트 버전. 실험에서 Q4보다 번역 점수가 꾸준히 높았다 (편지 34→37, 여행 문장 일→한 23→26.5)
     id: 'qwen3-1.7b-q8',
     kind: 'mt',
-    label: 'Qwen3 1.7B (Q8_0, 권장)',
+    label: 'Qwen3 1.7B (Q8_0, 가벼움)',
     license: 'Apache-2.0',
     sizeMB: 1830,
     url: 'https://huggingface.co/bartowski/Qwen_Qwen3-1.7B-GGUF/resolve/main/Qwen_Qwen3-1.7B-Q8_0.gguf?download=true',
@@ -64,7 +64,7 @@ export const MODELS: ModelSpec[] = [
   {
     id: 'qwen3-1.7b-q4',
     kind: 'mt',
-    label: 'Qwen3 1.7B (Q4_K_M, 가벼움)',
+    label: 'Qwen3 1.7B (Q4_K_M, 아주 가벼움)',
     license: 'Apache-2.0',
     sizeMB: 1280,
     url: 'https://huggingface.co/bartowski/Qwen_Qwen3-1.7B-GGUF/resolve/main/Qwen_Qwen3-1.7B-Q4_K_M.gguf?download=true',
@@ -73,7 +73,7 @@ export const MODELS: ModelSpec[] = [
   {
     id: 'gemma4-e2b-q4',
     kind: 'mt',
-    label: 'Gemma 4 E2B (Q4_K_M, 테스트 중·고품질)',
+    label: 'Gemma 4 E2B (기본 · 고품질)',
     license: 'Apache-2.0',
     sizeMB: 3200,
     url: 'https://huggingface.co/bartowski/google_gemma-4-E2B-it-GGUF/resolve/main/google_gemma-4-E2B-it-Q4_K_M.gguf?download=true',
@@ -90,7 +90,9 @@ export const MODELS: ModelSpec[] = [
   },
 ];
 
-export const DEFAULT_ASR = 'whisper-base-q5';
+// 처음 설치한 사용자가 받는 기본 세팅. 새 모델(예: LoRA로 다듬은 GGUF)로 바꿀 때는
+// 위 MODELS 목록에 항목을 하나 추가하고 아래 DEFAULT_MT 값만 바꾸면 된다.
+export const DEFAULT_ASR = 'whisper-small-q5';
 export const DEFAULT_MT = 'gemma4-e2b-q4';
 
 const modelDir = () => `${Paths.document.uri.replace(/\/?$/, '/')}models/`;

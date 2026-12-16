@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
+  Animated,
+  Easing,
+  Linking,
   BackHandler,
   ScrollView,
   FlatList,
@@ -49,7 +52,7 @@ type Entry = {
   pending?: boolean;
 };
 
-type Phase = 'checking' | 'setup' | 'loading' | 'ready';
+type Phase = 'checking' | 'welcome' | 'setup' | 'loading' | 'ready';
 
 export default function App() {
   return (
@@ -184,7 +187,8 @@ function Main() {
       setMtId(t);
       const h = await refresh();
       if (h[a] && h[t]) setAutoStart(true);
-      else setPhase('setup');
+      // 처음 설치한 사용자: 기본 세팅을 버튼 하나로 받는 첫 화면
+      else setPhase(saved.mtId ? 'setup' : 'welcome');
     })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -202,6 +206,46 @@ function Main() {
         return rest;
       });
     }
+  };
+
+  // 첫 실행: 기본 세팅(번역 모델 + 음성 인식 + 후리가나 사전)을 차례로 받고 바로 불러온다
+  const [quick, setQuick] = useState<{ step: string; ratio: number } | null>(null);
+  const quickStart = async () => {
+    setError('');
+    const todo = needed.filter((m) => !have[m.id]);
+    const total = todo.reduce((a, m) => a + m.sizeMB, 0) + (dictReady ? 0 : DICT_SIZE_MB) || 1;
+    let done = 0;
+    try {
+      for (const m of todo) {
+        setQuick({ step: `${m.label} 받는 중`, ratio: done / total });
+        await downloadModel(m, (r) => setQuick({ step: `${m.label} 받는 중`, ratio: (done + r * m.sizeMB) / total }));
+        done += m.sizeMB;
+      }
+      if (!dictReady) {
+        setQuick({ step: '후리가나 사전 받는 중', ratio: done / total });
+        await downloadDict((r) => setQuick({ step: '후리가나 사전 받는 중', ratio: (done + r * DICT_SIZE_MB) / total }));
+        setDictReady(true);
+        preloadFurigana(setError);
+      }
+      await refresh();
+      setQuick(null);
+      loadModels();
+    } catch (e: any) {
+      setQuick(null);
+      setError(`받기가 멈췄어요: ${e?.message ?? e}. 와이파이를 확인하고 다시 눌러 주세요. 받은 부분은 처음부터 다시 받습니다.`);
+      refresh();
+    }
+  };
+
+  // 화면 전환 애니메이션 (로딩 → 번역 화면이 부드럽게 이어지게)
+  const fade = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    fade.setValue(0);
+    Animated.timing(fade, { toValue: 1, duration: 380, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
+  }, [phase, fade]);
+  const fadeStyle = {
+    opacity: fade,
+    transform: [{ translateY: fade.interpolate({ inputRange: [0, 1], outputRange: [14, 0] }) }],
   };
 
   const runTranslation = async (source: string, from: Lang, to: Lang, asrMs?: number) => {
@@ -300,13 +344,57 @@ function Main() {
     return opts[(opts.indexOf(l) + 1) % opts.length];
   };
 
+  // ---------- 화면: 처음 실행 ----------
+  if (phase === 'welcome') {
+    const totalMB = needed.filter((m) => !have[m.id]).reduce((a, m) => a + m.sizeMB, 0) + (dictReady ? 0 : DICT_SIZE_MB);
+    return (
+      <View style={[s.root, { paddingTop: insets.top, paddingBottom: insets.bottom }]}>
+        <StatusBar style="dark" />
+        <Animated.View style={[{ flex: 1, justifyContent: 'center', paddingHorizontal: 28 }, fadeStyle]}>
+          <Text style={s.splashTitle}>오프라인 번역기</Text>
+          <Text style={[s.splashSub, { marginBottom: 28 }]}>한국어 · 日本語 · English</Text>
+          <Text style={s.welcomeItem}>✈︎  인터넷 없이 폰 안에서만 번역해요</Text>
+          <Text style={s.welcomeItem}>🎤  말하면 바로 번역하고 읽어 줘요</Text>
+          <Text style={s.welcomeItem}>✉︎  긴 편지도 문단 흐름을 살려 번역해요</Text>
+          <Text style={s.welcomeItem}>🔒  입력한 내용은 기기 밖으로 나가지 않아요</Text>
+          <Text style={[s.meta, { marginTop: 24 }]}>
+            처음 한 번 번역 모델({mtModel.label})과 음성 인식 모델을 받아야 해요. 약{' '}
+            {totalMB >= 1000 ? `${(totalMB / 1000).toFixed(1)}GB` : `${totalMB}MB`}이니 와이파이에서 받아 주세요.
+          </Text>
+          {quick ? (
+            <View style={{ marginTop: 20 }}>
+              <View style={s.progressTrack}>
+                <View style={[s.progressFill, { width: `${Math.round(quick.ratio * 100)}%` }]} />
+              </View>
+              <Text style={[s.meta, { marginTop: 8 }]}>
+                {quick.step} · {Math.round(quick.ratio * 100)}%
+              </Text>
+            </View>
+          ) : (
+            <Pressable style={[s.bigBtn, { marginHorizontal: 0 }]} onPress={quickStart}>
+              <Text style={s.bigBtnText}>시작하기</Text>
+            </Pressable>
+          )}
+          {!!error && <Text style={[s.err, { marginHorizontal: 0 }]}>{error}</Text>}
+          {!quick && (
+            <Pressable onPress={() => setPhase('setup')} style={{ alignSelf: 'center', padding: 8 }}>
+              <Text style={s.link}>모델 직접 고르기</Text>
+            </Pressable>
+          )}
+        </Animated.View>
+      </View>
+    );
+  }
+
   // ---------- 화면: 시작 로딩 (모델 확인·불러오기 동안 설정 화면 대신 보여 준다) ----------
   if (phase === 'checking' || phase === 'loading') {
     return (
       <View style={[s.root, s.splash, { paddingTop: insets.top, paddingBottom: insets.bottom }]}>
         <StatusBar style="dark" />
+        <Animated.View style={[{ alignItems: 'center' }, fadeStyle]}>
         <Text style={s.splashTitle}>오프라인 번역기</Text>
         <Text style={s.splashSub}>한국어 · 日本語 · English</Text>
+        </Animated.View>
         <ActivityIndicator size="large" color="#2F6FED" style={{ marginTop: 32 }} />
         <Text style={[s.meta, { marginTop: 16, textAlign: 'center' }]}>
           {phase === 'checking' ? '모델 확인 중…' : loadStep || '불러오는 중…'}
@@ -485,6 +573,24 @@ function Main() {
         <Text style={[s.meta, { marginHorizontal: 20, marginTop: 4, marginBottom: 24 }]}>
           지금 고른 모델과 쓰고 있는 모델은 지울 수 없어요. 지운 모델은 다시 고르면 새로 받습니다.
         </Text>
+
+        <Text style={s.section}>정보 · 오픈소스 라이선스</Text>
+        <Text style={[s.meta, { marginHorizontal: 20, marginBottom: 32, lineHeight: 19 }]}>
+          모든 번역과 음성 인식은 기기 안에서만 처리되고, 입력한 내용은 어디에도 보내지 않아요.{'\n\n'}
+          번역 모델: Gemma 4 E2B (Google, Apache License 2.0) · Qwen3 (Alibaba Qwen, Apache License 2.0){'\n'}
+          음성 인식 모델: Whisper (OpenAI, MIT License){'\n'}
+          추론 엔진: llama.cpp · whisper.cpp (MIT) · llama.rn · whisper.rn (MIT){'\n'}
+          일본어 후리가나: kuromoji.js (Apache License 2.0), IPADIC 사전 (NAIST/IPA 라이선스){'\n'}
+          앱 프레임워크: React Native · Expo (MIT), pako (MIT){'\n\n'}
+          번역 결과는 틀릴 수 있어요. 병원·법률·안전처럼 중요한 상황에서는 꼭 사람에게 확인해 주세요.{'\n'}
+          <Text style={s.link} onPress={() => Linking.openURL('https://www.apache.org/licenses/LICENSE-2.0')}>
+            Apache License 2.0 전문
+          </Text>
+          {'  ·  '}
+          <Text style={s.link} onPress={() => Linking.openURL('https://opensource.org/license/mit')}>
+            MIT License 전문
+          </Text>
+        </Text>
         </ScrollView>
       </View>
     );
@@ -492,7 +598,7 @@ function Main() {
 
   // ---------- 화면: 번역 ----------
   return (
-    <View style={[s.root, { paddingTop: insets.top, paddingBottom: insets.bottom }]}>
+    <Animated.View style={[s.root, { paddingTop: insets.top, paddingBottom: insets.bottom }, fadeStyle]}>
       <StatusBar style="dark" />
       <View style={s.langBar}>
         <Pressable style={s.langBtn} onPress={() => setLangA(cycle(langA, langB))}>
@@ -614,7 +720,7 @@ function Main() {
           </View>
         )}
       </KeyboardAvoidingView>
-    </View>
+    </Animated.View>
   );
 }
 
@@ -624,6 +730,9 @@ const s = StyleSheet.create({
   backText: { fontSize: 16, color: '#2F6FED', fontWeight: '600' },
   link: { color: '#2F6FED', fontWeight: '600' },
   title: { fontSize: 26, fontWeight: '700', marginHorizontal: 20, marginTop: 24 },
+  welcomeItem: { fontSize: 16, color: '#222', marginVertical: 5 },
+  progressTrack: { height: 8, borderRadius: 4, backgroundColor: '#E3E5E8', overflow: 'hidden' },
+  progressFill: { height: 8, borderRadius: 4, backgroundColor: '#2F6FED' },
   splash: { alignItems: 'center', justifyContent: 'center', paddingHorizontal: 32 },
   splashTitle: { fontSize: 30, fontWeight: '800', color: '#111' },
   splashSub: { fontSize: 15, color: '#666', marginTop: 8 },
