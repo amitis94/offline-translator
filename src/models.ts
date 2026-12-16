@@ -1,3 +1,4 @@
+import { Platform } from 'react-native';
 import { Paths } from 'expo-file-system';
 import * as Legacy from 'expo-file-system/legacy';
 
@@ -52,25 +53,6 @@ export const MODELS: ModelSpec[] = [
     fileName: 'ggml-large-v3-turbo-q5_0.bin',
   },
   {
-    // 같은 모델의 8비트 버전. 실험에서 Q4보다 번역 점수가 꾸준히 높았다 (편지 34→37, 여행 문장 일→한 23→26.5)
-    id: 'qwen3-1.7b-q8',
-    kind: 'mt',
-    label: 'Qwen3 1.7B (Q8_0, 가벼움)',
-    license: 'Apache-2.0',
-    sizeMB: 1830,
-    url: 'https://huggingface.co/bartowski/Qwen_Qwen3-1.7B-GGUF/resolve/main/Qwen_Qwen3-1.7B-Q8_0.gguf?download=true',
-    fileName: 'Qwen3-1.7B-Q8_0.gguf',
-  },
-  {
-    id: 'qwen3-1.7b-q4',
-    kind: 'mt',
-    label: 'Qwen3 1.7B (Q4_K_M, 아주 가벼움)',
-    license: 'Apache-2.0',
-    sizeMB: 1280,
-    url: 'https://huggingface.co/bartowski/Qwen_Qwen3-1.7B-GGUF/resolve/main/Qwen_Qwen3-1.7B-Q4_K_M.gguf?download=true',
-    fileName: 'Qwen3-1.7B-Q4_K_M.gguf',
-  },
-  {
     id: 'gemma4-e2b-ko-lora-q4',
     kind: 'mt',
     label: 'Gemma 4 E2B 한일 특화 (기본 · 권장)',
@@ -87,15 +69,6 @@ export const MODELS: ModelSpec[] = [
     sizeMB: 3200,
     url: 'https://huggingface.co/bartowski/google_gemma-4-E2B-it-GGUF/resolve/main/google_gemma-4-E2B-it-Q4_K_M.gguf?download=true',
     fileName: 'google_gemma-4-E2B-it-Q4_K_M.gguf',
-  },
-  {
-    id: 'qwen3-4b-q4',
-    kind: 'mt',
-    label: 'Qwen3 4B (Q4_K_M, 고품질·고사양)',
-    license: 'Apache-2.0',
-    sizeMB: 2500,
-    url: 'https://huggingface.co/Qwen/Qwen3-4B-GGUF/resolve/main/Qwen3-4B-Q4_K_M.gguf?download=true',
-    fileName: 'Qwen3-4B-Q4_K_M.gguf',
   },
 ];
 
@@ -121,21 +94,39 @@ export async function downloadModel(
 ): Promise<string> {
   await Legacy.makeDirectoryAsync(modelDir(), { intermediates: true }).catch(() => {});
   const tmp = modelUri(m) + '.part';
-  const task = Legacy.createDownloadResumable(m.url, tmp, {}, (p) => {
-    if (p.totalBytesExpectedToWrite > 0) {
-      onProgress(p.totalBytesWritten / p.totalBytesExpectedToWrite);
-    }
-  });
+  // 받다 멈춘 .part 파일이 있으면 그 뒤부터 이어서 받는다 (안드로이드: Range 요청)
+  let resumeFrom = 0;
+  if (Platform.OS === 'android') {
+    const info = await Legacy.getInfoAsync(tmp);
+    if (info.exists && !info.isDirectory) resumeFrom = info.size ?? 0;
+  } else {
+    await Legacy.deleteAsync(tmp, { idempotent: true }).catch(() => {});
+  }
+  const task = Legacy.createDownloadResumable(
+    m.url,
+    tmp,
+    {},
+    (p) => {
+      if (p.totalBytesExpectedToWrite > 0) onProgress(p.totalBytesWritten / p.totalBytesExpectedToWrite);
+    },
+    resumeFrom > 0 ? String(resumeFrom) : undefined,
+  );
   let res;
   try {
-    res = await task.downloadAsync();
+    res = resumeFrom > 0 ? await task.resumeAsync() : await task.downloadAsync();
   } catch (e: any) {
-    await Legacy.deleteAsync(tmp, { idempotent: true }).catch(() => {});
-    throw new Error(`${m.label} 다운로드 오류: ${e?.message ?? e}`);
+    // 네트워크가 끊긴 경우: .part 파일은 남겨 두고 다음에 이어 받는다
+    throw new Error(`${m.id}: ${e?.message ?? e}`);
   }
   if (!res || res.status >= 400) {
+    // 416(범위 오류)·404 등: 이어받기가 안 되는 상태이므로 처음부터 다시 받게 지운다
     await Legacy.deleteAsync(tmp, { idempotent: true }).catch(() => {});
-    throw new Error(`${m.label} 다운로드 실패 (HTTP ${res?.status}) ${m.url}`);
+    throw new Error(`${m.id}: HTTP ${res?.status}`);
+  }
+  // 서버가 이어받기를 무시하고 처음부터 보냈다면(200) 파일이 깨졌을 수 있으니 처음부터 다시 받는다
+  if (resumeFrom > 0 && res.status === 200) {
+    await Legacy.deleteAsync(tmp, { idempotent: true }).catch(() => {});
+    return downloadModel(m, onProgress);
   }
   await Legacy.deleteAsync(modelUri(m), { idempotent: true });
   await Legacy.moveAsync({ from: tmp, to: modelUri(m) });
@@ -155,6 +146,10 @@ export type Settings = {
   devInfo?: boolean;
   furigana?: boolean;
   keepHistory?: boolean;
+  uiLang?: 'ko' | 'ja' | 'en';
+  tutorialDone?: boolean;
+  /** 설정 형식 버전. 2: 기기 내장 음성 인식을 기본으로 옮김 */
+  version?: number;
 };
 
 export async function loadSettings(): Promise<Settings> {

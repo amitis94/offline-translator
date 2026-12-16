@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "오프라인 번역기",
+    "name": "Offline Translator",
     "slug": "offline-translator",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -55,6 +55,9 @@
           "speechRecognitionPermission": "기기 안에서 음성을 글자로 바꾸기 위해 음성 인식을 사용합니다."
         }
       ]
-    ]
+    ],
+    "locales": {
+      "ko": "./locales/ko.json"
+    }
   }
 }

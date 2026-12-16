@@ -1,0 +1,4 @@
+{
+  "ios": { "CFBundleDisplayName": "오프라인 번역기" },
+  "android": { "app_name": "오프라인 번역기" }
+}
