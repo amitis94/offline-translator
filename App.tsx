@@ -26,6 +26,7 @@ import { DEFAULT_ASR, DEFAULT_MT, MODELS, deleteModel, deleteStrayFiles, downloa
 import { LANGS, LANG_ORDER, type Lang } from './src/languages';
 import { loadTranslator, translate, unloadTranslator } from './src/translator';
 import PcmRecorder from './modules/pcm-recorder';
+import { clearHistory, loadHistory, saveHistory } from './src/history';
 
 const memoryMB = () => {
   try {
@@ -95,6 +96,9 @@ function Main() {
   const [autoSpeak, setAutoSpeak] = useState(false);
   const [useContext, setUseContext] = useState(true);
   const [devInfo, setDevInfo] = useState(false);
+  const [keepHistory, setKeepHistory] = useState(true);
+  const [confirmNew, setConfirmNew] = useState(false);
+  const historyLoaded = useRef(false);
   const [status, setStatus] = useState('');
   const [liveText, setLiveText] = useState('');
   const [furigana, setFurigana] = useState(true);
@@ -209,6 +213,14 @@ function Main() {
       if (saved.useContext !== undefined) setUseContext(saved.useContext);
       if (saved.devInfo !== undefined) setDevInfo(saved.devInfo);
       if (saved.furigana !== undefined) setFurigana(saved.furigana);
+      const keep = saved.keepHistory ?? true;
+      setKeepHistory(keep);
+      // 지난번 대화를 이어서 보여 준다 (번역 중이던 항목은 빼고)
+      if (keep) {
+        const old = await loadHistory<Entry>();
+        setEntries(old.filter((e) => !e.pending && e.target).slice(0, MAX_ENTRIES));
+      }
+      historyLoaded.current = true;
       const a = MODELS.find((m) => m.id === saved.asrId) ? saved.asrId! : DEFAULT_ASR;
       const t = MODELS.find((m) => m.id === saved.mtId) ? saved.mtId! : DEFAULT_MT;
       setAsrId(a);
@@ -272,6 +284,27 @@ function Main() {
     }
   };
 
+  // 대화 기록 저장: 번역이 끝난 항목만 조금 모아서(1초 뒤) 파일에 쓴다
+  useEffect(() => {
+    if (!historyLoaded.current || !keepHistory) return;
+    if (entries.some((e) => e.pending || e.checking)) return;
+    const t = setTimeout(() => saveHistory(entries.slice(0, MAX_ENTRIES)), 1000);
+    return () => clearTimeout(t);
+  }, [entries, keepHistory]);
+
+  // '새 대화'는 두 번 눌러야 지운다. 3초 안에 다시 안 누르면 취소
+  useEffect(() => {
+    if (!confirmNew) return;
+    const t = setTimeout(() => setConfirmNew(false), 3000);
+    return () => clearTimeout(t);
+  }, [confirmNew]);
+
+  const newConversation = () => {
+    setEntries([]);
+    clearHistory();
+    setConfirmNew(false);
+  };
+
   // 언어 쌍을 바꾸면 기억해 두었다가 다음 실행 때 그대로 쓴다
   useEffect(() => {
     if (phase === 'ready') saveSettings({ langA, langB });
@@ -293,7 +326,8 @@ function Main() {
     // 앞 대화 문맥: 켜져 있으면 직전 대화 몇 개를 함께 넘겨 생략된 주어·지시어를 맞춘다 (번역기 안에서 최근 3개, 각 200자만 쓴다)
     const history = useContext
       ? entriesRef.current
-          .filter((e) => !e.pending && e.target && !e.target.startsWith('⚠️'))
+          // 같은 대화에서 30분 안의 최근 3개만 (어제 대화가 오늘 번역에 끼어들지 않게)
+          .filter((e) => !e.pending && e.target && !e.target.startsWith('⚠️') && Date.now() - Number(e.id) < 30 * 60 * 1000)
           .slice(0, 3)
           .map((e) => ({ source: e.source, target: e.target }))
       : [];
@@ -630,6 +664,18 @@ function Main() {
           />
         </View>
 
+        <View style={[s.row, { marginHorizontal: 20 }]}>
+          <Text style={[s.meta, { flex: 1 }]}>대화 기록 저장 (앱을 꺼도 이어서 보기, 기기 안에만 저장)</Text>
+          <Switch
+            value={keepHistory}
+            onValueChange={(v) => {
+              setKeepHistory(v);
+              saveSettings({ keepHistory: v });
+              if (!v) clearHistory();
+            }}
+          />
+        </View>
+
         <Text style={s.section}>정보 · 오픈소스 라이선스</Text>
         <Text style={[s.meta, { marginHorizontal: 20, marginBottom: 32, lineHeight: 19 }]}>
           모든 번역과 음성 인식은 기기 안에서만 처리되고, 입력한 내용은 어디에도 보내지 않아요.{'\n\n'}
@@ -677,6 +723,13 @@ function Main() {
             ✈︎ 오프라인 · {mtModel.label} <Text style={s.link}>모델 변경</Text>
           </Text>
         </Pressable>
+        <Pressable
+          style={[s.chip, confirmNew && { backgroundColor: '#FDE2E2' }]}
+          onPress={() => (confirmNew ? newConversation() : setConfirmNew(true))}>
+          <Text style={s.chipText}>{confirmNew ? '기록 지우고 새 대화' : '새 대화'}</Text>
+        </Pressable>
+      </View>
+      <View style={[s.row, { paddingHorizontal: 16, justifyContent: 'flex-end' }]}>
         {dictReady && (
           <>
             <Text style={s.meta}>후리가나 </Text>

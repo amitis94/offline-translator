@@ -145,6 +145,7 @@ export type Settings = {
   useContext?: boolean;
   devInfo?: boolean;
   furigana?: boolean;
+  keepHistory?: boolean;
 };
 
 export async function loadSettings(): Promise<Settings> {
