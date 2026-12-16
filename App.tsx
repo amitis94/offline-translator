@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
+  Alert,
   Animated,
   Easing,
   Linking,
@@ -35,7 +36,7 @@ const memoryMB = () => {
     return undefined;
   }
 };
-import { downloadDeviceLanguage, ensureMicPermission, loadAsr, setAsrEngine, startRecording, stopAndTranscribe } from './src/asr';
+import { deviceAsrAvailable, downloadDeviceLanguage, ensureMicPermission, loadAsr, setAsrEngine, startRecording, stopAndTranscribe } from './src/asr';
 
 type Entry = {
   id: string;
@@ -62,7 +63,7 @@ function deviceLang(): Lang {
     if (loc.startsWith('ko')) return 'ko';
     if (loc.startsWith('ja')) return 'ja';
   } catch {}
-  return 'en';
+  return 'ko';
 }
 
 type Phase = 'checking' | 'welcome' | 'setup' | 'loading' | 'ready';
@@ -97,7 +98,6 @@ function Main() {
   const [useContext, setUseContext] = useState(true);
   const [devInfo, setDevInfo] = useState(false);
   const [keepHistory, setKeepHistory] = useState(true);
-  const [confirmNew, setConfirmNew] = useState(false);
   const historyLoaded = useRef(false);
   const [status, setStatus] = useState('');
   const [liveText, setLiveText] = useState('');
@@ -200,7 +200,7 @@ function Main() {
     (async () => {
       const saved = await loadSettings();
       // 처음 실행: 폰 언어로 기본 언어 쌍을 정한다 (한국어 폰 → 한↔일, 일본어 폰 → 일↔한, 그 밖 → 영↔일)
-      const isLang = (x?: string): x is Lang => !!x && x in LANGS;
+      const isLang = (x?: string): x is Lang => !!x && (LANG_ORDER as string[]).includes(x);
       if (isLang(saved.langA) && isLang(saved.langB)) {
         setLangA(saved.langA);
         setLangB(saved.langB);
@@ -221,7 +221,9 @@ function Main() {
         setEntries(old.filter((e) => !e.pending && e.target).slice(0, MAX_ENTRIES));
       }
       historyLoaded.current = true;
-      const a = MODELS.find((m) => m.id === saved.asrId) ? saved.asrId! : DEFAULT_ASR;
+      let a = MODELS.find((m) => m.id === saved.asrId) ? saved.asrId! : DEFAULT_ASR;
+      // 처음 실행인데 폰 내장 음성 인식이 없는 폰이면 Whisper(기기 안에서 동작)로 대신한다
+      if (!saved.asrId && a === 'device-asr' && !deviceAsrAvailable()) a = 'whisper-small-q5';
       const t = MODELS.find((m) => m.id === saved.mtId) ? saved.mtId! : DEFAULT_MT;
       setAsrId(a);
       setMtId(t);
@@ -292,18 +294,25 @@ function Main() {
     return () => clearTimeout(t);
   }, [entries, keepHistory]);
 
-  // '새 대화'는 두 번 눌러야 지운다. 3초 안에 다시 안 누르면 취소
+  // 번역 화면으로 들어오면 설정 화면의 알림(모델 삭제 등)은 지우고, 후리가나 사전 상태를 다시 확인한다
   useEffect(() => {
-    if (!confirmNew) return;
-    const t = setTimeout(() => setConfirmNew(false), 3000);
-    return () => clearTimeout(t);
-  }, [confirmNew]);
+    if (phase !== 'ready') return;
+    setError('');
+    isDictReady().then(setDictReady);
+  }, [phase]);
 
-  const newConversation = () => {
-    setEntries([]);
-    clearHistory();
-    setConfirmNew(false);
-  };
+  const confirmClear = () =>
+    Alert.alert('대화 지우기', '화면의 대화와 저장된 기록을 모두 지울까요?', [
+      { text: '취소', style: 'cancel' },
+      {
+        text: '지우기',
+        style: 'destructive',
+        onPress: () => {
+          setEntries([]);
+          clearHistory();
+        },
+      },
+    ]);
 
   // 언어 쌍을 바꾸면 기억해 두었다가 다음 실행 때 그대로 쓴다
   useEffect(() => {
@@ -431,7 +440,7 @@ function Main() {
         <StatusBar style="dark" />
         <Animated.View style={[{ flex: 1, justifyContent: 'center', paddingHorizontal: 28 }, fadeStyle]}>
           <Text style={s.splashTitle}>오프라인 번역기</Text>
-          <Text style={[s.splashSub, { marginBottom: 28 }]}>한국어 · 日本語 · English</Text>
+          <Text style={[s.splashSub, { marginBottom: 28 }]}>한국어 · 日本語</Text>
           <Text style={s.welcomeItem}>✈︎  인터넷 없이 폰 안에서만 번역해요</Text>
           <Text style={s.welcomeItem}>🎤  말하면 바로 번역하고 읽어 줘요</Text>
           <Text style={s.welcomeItem}>✉︎  긴 편지도 문단 흐름을 살려 번역해요</Text>
@@ -472,7 +481,7 @@ function Main() {
         <StatusBar style="dark" />
         <Animated.View style={[{ alignItems: 'center' }, fadeStyle]}>
         <Text style={s.splashTitle}>오프라인 번역기</Text>
-        <Text style={s.splashSub}>한국어 · 日本語 · English</Text>
+        <Text style={s.splashSub}>한국어 · 日本語</Text>
         </Animated.View>
         <ActivityIndicator size="large" color="#2F6FED" style={{ marginTop: 32 }} />
         <Text style={[s.meta, { marginTop: 16, textAlign: 'center' }]}>
@@ -497,7 +506,7 @@ function Main() {
               if (loadedAsrId) setAsrId(loadedAsrId);
               setPhase('ready');
             }}>
-            <Text style={s.backText}>‹ 번역 화면으로</Text>
+            <Text style={s.backText}>‹ 번역 화면으로 돌아가기</Text>
           </Pressable>
         )}
         <Text style={s.title}>오프라인 번역기</Text>
@@ -718,15 +727,12 @@ function Main() {
         </Pressable>
       </View>
       <View style={[s.row, { paddingHorizontal: 16 }]}>
-        <Pressable style={{ flex: 1 }} onPress={() => setPhase('setup')}>
-          <Text style={s.meta}>
-            ✈︎ 오프라인 · {mtModel.label} <Text style={s.link}>모델 변경</Text>
-          </Text>
+        <Text style={[s.meta, { flex: 1 }]}>✈︎ 오프라인 번역</Text>
+        <Pressable style={s.toolBtn} onPress={confirmClear} disabled={!entries.length}>
+          <Text style={[s.toolText, !entries.length && { opacity: 0.35 }]}>🗑 대화 지우기</Text>
         </Pressable>
-        <Pressable
-          style={[s.chip, confirmNew && { backgroundColor: '#FDE2E2' }]}
-          onPress={() => (confirmNew ? newConversation() : setConfirmNew(true))}>
-          <Text style={s.chipText}>{confirmNew ? '기록 지우고 새 대화' : '새 대화'}</Text>
+        <Pressable style={s.toolBtn} onPress={() => setPhase('setup')}>
+          <Text style={s.toolText}>⚙︎ 설정</Text>
         </Pressable>
       </View>
       <View style={[s.row, { paddingHorizontal: 16, justifyContent: 'flex-end' }]}>
@@ -860,6 +866,8 @@ const s = StyleSheet.create({
   backText: { fontSize: 16, color: '#2F6FED', fontWeight: '600' },
   link: { color: '#2F6FED', fontWeight: '600' },
   title: { fontSize: 26, fontWeight: '700', marginHorizontal: 20, marginTop: 24 },
+  toolBtn: { paddingHorizontal: 10, paddingVertical: 6, marginLeft: 6, borderRadius: 8, backgroundColor: '#EEF2FB' },
+  toolText: { fontSize: 13, color: '#2F6FED', fontWeight: '600' },
   welcomeItem: { fontSize: 16, color: '#222', marginVertical: 5 },
   progressTrack: { height: 8, borderRadius: 4, backgroundColor: '#E3E5E8', overflow: 'hidden' },
   progressFill: { height: 8, borderRadius: 4, backgroundColor: '#2F6FED' },

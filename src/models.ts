@@ -186,6 +186,8 @@ export async function strayFiles(): Promise<{ name: string; mb: number }[]> {
   for (const name of await Legacy.readDirectoryAsync(dir)) {
     if (known.has(name)) continue;
     const info = await Legacy.getInfoAsync(dir + name);
+    // 폴더(후리가나 사전 kuromoji/ 등)는 건드리지 않는다. 옛 모델 파일만 대상
+    if (!info.exists || info.isDirectory) continue;
     out.push({ name, mb: info.exists && !info.isDirectory ? Math.round((info.size ?? 0) / 1_000_000) : 0 });
   }
   return out;

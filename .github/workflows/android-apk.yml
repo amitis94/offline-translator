@@ -4,6 +4,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
+    tags: ['v*']   # v1.0.0 같은 태그를 올리면 정식 공개 버전으로 릴리스
 
 permissions:
   contents: write
@@ -53,11 +54,20 @@ jobs:
         run: ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a --build-cache --parallel
       - name: APK 이름 정리
         run: cp android/app/build/outputs/apk/release/app-release.apk offline-translator.apk
-      - name: GitHub Release에 APK 올리기 (폰에서 바로 받기용)
+      - name: GitHub Release에 APK 올리기
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "build-${{ github.run_number }}" offline-translator.apk \
-            --title "테스트 빌드 #${{ github.run_number }}" \
-            --notes "커밋 ${GITHUB_SHA::7} 기준 Android 테스트 APK" \
-            --latest --target "$GITHUB_SHA"
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            # 정식 공개 버전: Releases의 'Latest'가 된다 (README의 받기 링크가 가리키는 곳)
+            gh release create "$GITHUB_REF_NAME" offline-translator.apk \
+              --title "오프라인 번역기 $GITHUB_REF_NAME" \
+              --notes "Android APK (arm64). 설치 후 처음 실행할 때 '시작하기'를 누르면 번역 모델을 한 번 받습니다 (와이파이 권장)." \
+              --latest --verify-tag
+          else
+            # main에 올릴 때마다 나오는 개발용 테스트 빌드: 사전 배포판으로만 올려 정식 버전과 섞이지 않게 한다
+            gh release create "build-${{ github.run_number }}" offline-translator.apk \
+              --title "테스트 빌드 #${{ github.run_number }}" \
+              --notes "커밋 ${GITHUB_SHA::7} 기준 개발용 테스트 APK" \
+              --prerelease --latest=false --target "$GITHUB_SHA"
+          fi
