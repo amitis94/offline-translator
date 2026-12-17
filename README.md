@@ -1,6 +1,9 @@
 # 오프라인 번역기 (한국어 · 日本語)
 
-**한국어** | [日本語](README.ja.md) | [English](README.en.md)
+<p align="center">
+  🌐 <b>읽을 언어 선택 · 言語を選ぶ · Choose language</b><br>
+  <a href="README.md"><img src="docs/readme/lang-ko-on.svg" alt="한국어" height="44"></a> <a href="README.ja.md"><img src="docs/readme/lang-ja.svg" alt="日本語" height="44"></a> <a href="README.en.md"><img src="docs/readme/lang-en.svg" alt="English" height="44"></a>
+</p>
 
 인터넷 없이 **휴대폰 안에서만** 말과 글을 번역하는 앱입니다.
 일본 친구와 마주 앉아 대화하거나 편지를 주고받을 때, 비행기 모드에서도 쓸 수 있도록 만들었습니다.

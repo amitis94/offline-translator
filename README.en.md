@@ -1,6 +1,9 @@
 # Offline Translator (Korean · Japanese)
 
-[한국어](README.md) | [日本語](README.ja.md) | **English**
+<p align="center">
+  🌐 <b>읽을 언어 선택 · 言語を選ぶ · Choose language</b><br>
+  <a href="README.md"><img src="docs/readme/lang-ko.svg" alt="한국어" height="44"></a> <a href="README.ja.md"><img src="docs/readme/lang-ja.svg" alt="日本語" height="44"></a> <a href="README.en.md"><img src="docs/readme/lang-en-on.svg" alt="English" height="44"></a>
+</p>
 
 An app that translates speech and text between Korean and Japanese **entirely on your phone**, with no internet connection.
 It was made for talking face to face with a friend or exchanging letters, and it works even in airplane mode.

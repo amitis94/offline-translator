@@ -1,6 +1,9 @@
 # オフライン翻訳 (韓国語 · 日本語)
 
-[한국어](README.md) | **日本語** | [English](README.en.md)
+<p align="center">
+  🌐 <b>읽을 언어 선택 · 言語を選ぶ · Choose language</b><br>
+  <a href="README.md"><img src="docs/readme/lang-ko.svg" alt="한국어" height="44"></a> <a href="README.ja.md"><img src="docs/readme/lang-ja-on.svg" alt="日本語" height="44"></a> <a href="README.en.md"><img src="docs/readme/lang-en.svg" alt="English" height="44"></a>
+</p>
 
 インターネットなしで、**スマホの中だけ**で話し言葉と文章を翻訳するアプリです。
 韓国の友だちと向かい合って話すときや、手紙をやり取りするときに、機内モードでも使えるように作りました。
