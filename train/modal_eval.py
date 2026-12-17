@@ -12,14 +12,17 @@ import pathlib
 
 import modal
 
-BRANCH = "claude/project-thread-489s1z"
+BRANCH = "claude/project-thread-4wk5yg"
 BASE_URL = "https://huggingface.co/bartowski/google_gemma-4-E2B-it-GGUF/resolve/main/google_gemma-4-E2B-it-Q4_K_M.gguf"
-MODELS = {"base": "/out/base-Q4_K_M.gguf", "lora": "/out/gemma4-e2b-ko-lora-Q4_K_M.gguf"}
+MODELS = {"base": "/out/base-Q4_K_M.gguf", "lora": "/out/gemma4-e2b-ko-lora-Q4_K_M.gguf",
+          # v2 증류 학생 (modal_distill.py export 결과, 볼륨 distill-v2)
+          "qwen35-2b": "/v2/gguf/qwen35-2b-ko-ja-Q4_K_M.gguf", "gemma3-1b": "/v2/gguf/gemma3-1b-ko-ja-Q4_K_M.gguf"}
 SHARDS, CPUS = 12, 8
 SEEDS = (42, 7)
 
 app = modal.App("gemma4-ko-lora-eval")
 vol = modal.Volume.from_name("gemma4-lora-out", create_if_missing=True)
+v2 = modal.Volume.from_name("distill-v2", create_if_missing=True)
 image = (
     modal.Image.from_registry("node:22-bookworm", add_python="3.11")
     .apt_install("git", "cmake", "build-essential", "curl")
@@ -46,14 +49,14 @@ def prepare():
     return sh
 
 
-@app.function(image=image, volumes={"/out": vol}, timeout=600)
+@app.function(image=image, volumes={"/out": vol, "/v2": v2}, timeout=600)
 def fetch_base():
     vol.reload()
     prepare()
     return {k: pathlib.Path(v).exists() for k, v in MODELS.items()}
 
 
-@app.function(image=image, volumes={"/out": vol}, cpu=CPUS, memory=8192, timeout=3 * 3600)
+@app.function(image=image, volumes={"/out": vol, "/v2": v2}, cpu=CPUS, memory=8192, timeout=3 * 3600)
 def travel(job):
     model, shard = job
     sh = prepare()
@@ -63,7 +66,7 @@ def travel(job):
     return model, pathlib.Path(out).read_text(encoding="utf-8")
 
 
-@app.function(image=image, volumes={"/out": vol}, cpu=CPUS, memory=8192, timeout=3600)
+@app.function(image=image, volumes={"/out": vol, "/v2": v2}, cpu=CPUS, memory=8192, timeout=3600)
 def letter(job):
     model, seed, src = job
     sh = prepare()
@@ -99,7 +102,9 @@ def letter_chrf(hyp: str, ref: str) -> float:
 
 
 @app.local_entrypoint()
-def main(data_dir: str = ".", skip_travel: bool = False, letter_models: str = "base,lora"):
+def main(data_dir: str = ".", skip_travel: bool = False, letter_models: str = "base,lora", models: str = "base,lora"):
+    """v2 비교: --models base,lora,qwen35-2b,gemma3-1b --letter-models base,lora,qwen35-2b,gemma3-1b"""
+    run_models = models.split(",")
     d = pathlib.Path(data_dir)
     outdir = d / "eval_out"
     outdir.mkdir(exist_ok=True)
@@ -115,8 +120,8 @@ def main(data_dir: str = ".", skip_travel: bool = False, letter_models: str = "b
         print("letter_ja.txt / letter_ref_ko.txt 가 없어 편지 평가는 건너뜀")
     summary = {}
     if not skip_travel:
-        res = {m: "" for m in MODELS}
-        for m, text in travel.map([(m, s) for m in MODELS for s in range(SHARDS)]):
+        res = {m: "" for m in run_models}
+        for m, text in travel.map([(m, s) for m in run_models for s in range(SHARDS)]):
             res[m] += text
         for m, r in score.remote(res).items():
             (outdir / f"travel-{m}.jsonl").write_text(res[m], encoding="utf-8")
