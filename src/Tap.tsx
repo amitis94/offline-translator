@@ -20,7 +20,6 @@ function split(style: StyleProp<ViewStyle>) {
   const outer: Record<string, unknown> = {};
   const inner: Record<string, unknown> = {};
   for (const [k, val] of Object.entries(flat)) (OUTER.has(k) ? outer : inner)[k] = val;
-  if (outer.flex !== undefined) inner.flex = 1;
   return { outer: outer as ViewStyle, inner: inner as ViewStyle };
 }
 
