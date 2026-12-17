@@ -4,9 +4,9 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-await build({
-  entryPoints: [path.join(here, 'run.ts')],
-  outfile: path.join(here, 'dist', 'run.cjs'),
+for (const name of ['run', 'letter']) await build({
+  entryPoints: [path.join(here, `${name}.ts`)],
+  outfile: path.join(here, 'dist', `${name}.cjs`),
   bundle: true,
   platform: 'node',
   format: 'cjs',
