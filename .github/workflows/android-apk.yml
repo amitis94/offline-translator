@@ -60,10 +60,16 @@ jobs:
         run: |
           if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
             # 정식 공개 버전: Releases의 'Latest'가 된다 (README의 받기 링크가 가리키는 곳)
-            gh release create "$GITHUB_REF_NAME" offline-translator.apk \
-              --title "오프라인 번역기 $GITHUB_REF_NAME" \
-              --notes "Android APK (arm64). 설치 후 처음 실행할 때 '시작하기'를 누르면 번역 모델을 한 번 받습니다 (와이파이 권장)." \
-              --latest --verify-tag
+            # 웹의 'Draft a new release'로 태그와 릴리스를 먼저 만든 경우에는 APK만 붙이고 Latest로 표시한다
+            if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+              gh release upload "$GITHUB_REF_NAME" offline-translator.apk --clobber
+              gh release edit "$GITHUB_REF_NAME" --latest --prerelease=false --draft=false
+            else
+              gh release create "$GITHUB_REF_NAME" offline-translator.apk \
+                --title "오프라인 번역기 $GITHUB_REF_NAME" \
+                --notes "Android APK (arm64). 설치 후 처음 실행할 때 '시작하기'를 누르면 번역 모델을 한 번 받습니다 (와이파이 권장)." \
+                --latest --verify-tag
+            fi
           else
             # main에 올릴 때마다 나오는 개발용 테스트 빌드: 사전 배포판으로만 올려 정식 버전과 섞이지 않게 한다
             gh release create "build-${{ github.run_number }}" offline-translator.apk \
