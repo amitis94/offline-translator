@@ -26,6 +26,7 @@ import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-cont
 import { speak, stopSpeaking, warmUpTts } from './src/tts';
 import { DICT_SIZE_MB, downloadDict, isDictReady, preloadFurigana } from './src/furigana';
 import { RubyText } from './src/RubyText';
+import { Tap } from './src/Tap';
 import { DEFAULT_ASR, DEFAULT_MT, MODELS, deleteModel, deleteStrayFiles, downloadModel, fileSizeMB, isDownloaded, strayFiles, loadSettings, modelUri, saveSettings, type ModelSpec } from './src/models';
 import { LANG_ORDER, type Lang } from './src/languages';
 import { loadTranslator, translate, unloadTranslator } from './src/translator';
@@ -311,6 +312,8 @@ function Main() {
   // 첫 실행: 기본 세팅(번역 모델 + 음성 인식 + 후리가나 사전)을 차례로 받고 바로 불러온다
   const [quick, setQuick] = useState<{ step: string; ratio: number } | null>(null);
   const quickStart = async () => {
+    // 누르자마자 진행 표시로 바꿔서 눌렸다는 걸 바로 보여 준다
+    setQuick({ step: t('l.checking'), ratio: 0 });
     const h = await refresh();
     const todo = needed.filter((m) => !h[m.id]);
     const total = todo.reduce((a, m) => a + m.sizeMB, 0) + (dictReady ? 0 : DICT_SIZE_MB) || 1;
@@ -541,12 +544,12 @@ function Main() {
   };
 
   const noticeView = notice && (
-    <Pressable onPress={() => setNotice(null)} style={[s.notice, { top: insets.top + 8 }, notice.kind === 'error' && s.noticeErr]}>
+    <Tap onPress={() => setNotice(null)} style={[s.notice, { top: insets.top + 8 }, notice.kind === 'error' && s.noticeErr]}>
       <Text style={s.noticeText}>
         {notice.kind === 'error' ? '⚠️ ' : ''}
         {notice.text}
       </Text>
-    </Pressable>
+    </Tap>
   );
 
   // ---------- 화면: 화면 언어 고르기 (처음 실행) ----------
@@ -558,14 +561,14 @@ function Main() {
           <Text style={[s.splashTitle, { fontSize: 24 }]}>{t('pick.title')}</Text>
           <Text style={[s.meta, { marginTop: 8, marginBottom: 24 }]}>{t('pick.note')}</Text>
           {UI_LANGS.map((l) => (
-            <Pressable key={l.id} onPress={() => setUiLang(l.id)} style={[s.card, { marginHorizontal: 0 }, uiLang === l.id && s.cardOn]}>
+            <Tap key={l.id} onPress={() => setUiLang(l.id)} style={[s.card, { marginHorizontal: 0 }, uiLang === l.id && s.cardOn]}>
               <Text style={s.cardTitle}>
                 {uiLang === l.id ? '● ' : '○ '}
                 {l.label}
               </Text>
-            </Pressable>
+            </Tap>
           ))}
-          <Pressable
+          <Tap
             style={[s.bigBtn, { marginHorizontal: 0 }]}
             onPress={async () => {
               chooseUiLang(uiLang);
@@ -574,7 +577,7 @@ function Main() {
               else setPhase('welcome');
             }}>
             <Text style={s.bigBtnText}>{t('pick.next')}</Text>
-          </Pressable>
+          </Tap>
         </Animated.View>
       </View>
     );
@@ -605,14 +608,14 @@ function Main() {
               </Text>
             </View>
           ) : (
-            <Pressable style={[s.bigBtn, { marginHorizontal: 0 }]} onPress={quickStart}>
+            <Tap style={[s.bigBtn, { marginHorizontal: 0 }]} onPress={quickStart}>
               <Text style={s.bigBtnText}>{t('w.start')}</Text>
-            </Pressable>
+            </Tap>
           )}
           {!quick && (
-            <Pressable onPress={() => setPhase('setup')} style={{ alignSelf: 'center', padding: 8 }}>
+            <Tap onPress={() => setPhase('setup')} style={{ alignSelf: 'center', padding: 8 }}>
               <Text style={s.link}>{t('w.manual')}</Text>
-            </Pressable>
+            </Tap>
           )}
         </Animated.View>
         {noticeView}
@@ -650,7 +653,7 @@ function Main() {
         <StatusBar style="dark" />
         <ScrollView>
           {loadedMtId && (
-            <Pressable
+            <Tap
               style={s.backBtn}
               onPress={() => {
                 setMtId(loadedMtId);
@@ -658,7 +661,7 @@ function Main() {
                 setPhase('ready');
               }}>
               <Text style={s.backText}>{t('s.back')}</Text>
-            </Pressable>
+            </Tap>
           )}
           <Text style={s.title}>{t('s.title')}</Text>
           <Text style={s.sub}>{t('s.sub')}</Text>
@@ -666,15 +669,15 @@ function Main() {
           <Text style={s.section}>{t('s.uiLang')}</Text>
           <View style={[s.row, { marginHorizontal: 20, gap: 8 }]}>
             {UI_LANGS.map((l) => (
-              <Pressable key={l.id} onPress={() => chooseUiLang(l.id)} style={[s.seg, uiLang === l.id && s.segOn]}>
+              <Tap key={l.id} onPress={() => chooseUiLang(l.id)} style={[s.seg, uiLang === l.id && s.segOn]}>
                 <Text style={[s.segText, uiLang === l.id && s.segTextOn]}>{l.label}</Text>
-              </Pressable>
+              </Tap>
             ))}
           </View>
 
           <Text style={s.section}>{t('s.asr')}</Text>
           {MODELS.filter((m) => m.kind === 'asr').map((m) => (
-            <Pressable key={m.id} onPress={() => setAsrId(m.id)} style={[s.card, asrId === m.id && s.cardOn]}>
+            <Tap key={m.id} onPress={() => setAsrId(m.id)} style={[s.card, asrId === m.id && s.cardOn]}>
               <Text style={s.cardTitle}>
                 {asrId === m.id ? '● ' : '○ '}
                 {mlabel(m)}
@@ -682,14 +685,14 @@ function Main() {
               <Text style={s.meta}>
                 {m.url ? `${t('m.size', { mb: m.sizeMB })} · ${m.license} ${have[m.id] ? '· ' + t('s.have') : ''}` : t('m.builtin')}
               </Text>
-            </Pressable>
+            </Tap>
           ))}
 
           {asrId === 'device-asr' && Platform.OS === 'android' && (
             <View style={[s.row, { marginHorizontal: 20, flexWrap: 'wrap' }]}>
               <Text style={[s.meta, { width: '100%', marginBottom: 6 }]}>{t('s.voiceNote')}</Text>
               {LANG_ORDER.map((l) => (
-                <Pressable
+                <Tap
                   key={l}
                   style={[s.smallBtn, { marginLeft: 0, marginRight: 8 }]}
                   onPress={async () => {
@@ -707,14 +710,14 @@ function Main() {
                     }
                   }}>
                   <Text style={s.smallBtnText}>{t('s.voiceGet', { lang: langName(l) })}</Text>
-                </Pressable>
+                </Tap>
               ))}
             </View>
           )}
 
           <Text style={s.section}>{t('s.mt')}</Text>
           {MODELS.filter((m) => m.kind === 'mt').map((m) => (
-            <Pressable key={m.id} onPress={() => setMtId(m.id)} style={[s.card, mtId === m.id && s.cardOn]}>
+            <Tap key={m.id} onPress={() => setMtId(m.id)} style={[s.card, mtId === m.id && s.cardOn]}>
               <Text style={s.cardTitle}>
                 {mtId === m.id ? '● ' : '○ '}
                 {mlabel(m)}
@@ -722,7 +725,7 @@ function Main() {
               <Text style={s.meta}>
                 {t('m.size', { mb: m.sizeMB })} · {m.license} {have[m.id] ? '· ' + t('s.have') : ''}
               </Text>
-            </Pressable>
+            </Tap>
           ))}
 
           <Text style={s.section}>{t('s.needed')}</Text>
@@ -736,9 +739,9 @@ function Main() {
               ) : progress[m.id] !== undefined ? (
                 <Text style={s.meta}>{Math.round(progress[m.id] * 100)}%</Text>
               ) : (
-                <Pressable style={s.smallBtn} onPress={() => download(m)}>
+                <Tap style={s.smallBtn} onPress={() => download(m)}>
                   <Text style={s.smallBtnText}>{t('s.get')}</Text>
-                </Pressable>
+                </Tap>
               )}
             </View>
           ))}
@@ -749,13 +752,13 @@ function Main() {
             ) : dictProgress !== null ? (
               <Text style={s.meta}>{Math.round(dictProgress * 100)}%</Text>
             ) : (
-              <Pressable style={s.smallBtn} onPress={getDict}>
+              <Tap style={s.smallBtn} onPress={getDict}>
                 <Text style={s.smallBtnText}>{t('s.get')}</Text>
-              </Pressable>
+              </Tap>
             )}
           </View>
 
-          <Pressable
+          <Tap
             disabled={!needed.every((m) => have[m.id])}
             style={[s.bigBtn, !needed.every((m) => have[m.id]) && s.disabled]}
             onPress={async () => {
@@ -763,12 +766,14 @@ function Main() {
                 setPhase('ready');
                 return;
               }
+              setLoadStep(t('l.loading'));
+              setPhase('loading');
               await unloadTranslator();
               setLoadedMtId(null);
               loadModels();
             }}>
             <Text style={s.bigBtnText}>{t('s.start')}</Text>
-          </Pressable>
+          </Tap>
 
           <View style={[s.row, { marginHorizontal: 20 }]}>
             <Text style={[s.meta, { flex: 1 }]}>{t('s.keep')}</Text>
@@ -792,7 +797,7 @@ function Main() {
             />
           </View>
           {loadedMtId && (
-            <Pressable
+            <Tap
               style={{ marginHorizontal: 20, paddingVertical: 10 }}
               onPress={() => {
                 setTutorialDone(false);
@@ -800,7 +805,7 @@ function Main() {
                 setPhase('ready');
               }}>
               <Text style={s.link}>{t('s.tutorial')}</Text>
-            </Pressable>
+            </Tap>
           )}
 
           <Text style={s.section}>{t('s.manage')}</Text>
@@ -814,7 +819,7 @@ function Main() {
                 {inUse ? (
                   <Text style={s.meta}>{t('s.inUse')}</Text>
                 ) : (
-                  <Pressable
+                  <Tap
                     style={s.smallBtn}
                     onPress={async () => {
                       try {
@@ -826,7 +831,7 @@ function Main() {
                       refresh();
                     }}>
                     <Text style={s.smallBtnText}>{t('s.delete')}</Text>
-                  </Pressable>
+                  </Tap>
                 )}
               </View>
             );
@@ -834,14 +839,14 @@ function Main() {
           {stray.length > 0 && (
             <View style={[s.row, { marginHorizontal: 20 }]}>
               <Text style={[s.meta, { flex: 1 }]}>{t('s.stray', { n: stray.length, mb: stray.reduce((a, f) => a + f.mb, 0) })}</Text>
-              <Pressable
+              <Tap
                 style={s.smallBtn}
                 onPress={async () => {
                   await deleteStrayFiles().catch((e) => notifyError(`${t('s.delFail')} (${e?.message ?? e})`));
                   refresh();
                 }}>
                 <Text style={s.smallBtnText}>{t('s.delete')}</Text>
-              </Pressable>
+              </Tap>
             </View>
           )}
           <Text style={[s.meta, { marginHorizontal: 20, marginTop: 4 }]}>{t('s.protect')}</Text>
@@ -880,12 +885,12 @@ function Main() {
       <StatusBar style="dark" />
       <View ref={tutRefs.tools} collapsable={false} style={[s.row, { paddingHorizontal: 16, paddingTop: 8 }]}>
         <Text style={s.headTitle}>{t('appName')}</Text>
-        <Pressable style={s.toolBtn} onPress={confirmClear} disabled={!entries.length || selecting}>
+        <Tap style={s.toolBtn} onPress={confirmClear} disabled={!entries.length || selecting}>
           <Text style={[s.toolText, (!entries.length || selecting) && { opacity: 0.35 }]}>{t('t.clear')}</Text>
-        </Pressable>
-        <Pressable style={s.toolBtn} onPress={() => setPhase('setup')}>
+        </Tap>
+        <Tap style={s.toolBtn} onPress={() => setPhase('setup')}>
           <Text style={s.toolText}>{t('t.settings')}</Text>
-        </Pressable>
+        </Tap>
       </View>
       <View ref={tutRefs.switches} collapsable={false} style={[s.row, { paddingHorizontal: 16, justifyContent: 'flex-end' }]}>
         {dictReady && (
@@ -975,15 +980,15 @@ function Main() {
                   </Text>
                   {!item.pending && !selecting && (
                     <>
-                      <Pressable style={s.chip} onPress={() => copy(item.source, 't.copiedSrc')}>
+                      <Tap style={s.chip} onPress={() => copy(item.source, 't.copiedSrc')}>
                         <Text style={s.chipText}>{t('t.copySrc')}</Text>
-                      </Pressable>
-                      <Pressable style={s.chip} onPress={() => copy(item.target, 't.copiedTgt')}>
+                      </Tap>
+                      <Tap style={s.chip} onPress={() => copy(item.target, 't.copiedTgt')}>
                         <Text style={s.chipText}>{t('t.copyTgt')}</Text>
-                      </Pressable>
-                      <Pressable onPress={() => speak(item.target, item.to).then((msg) => msg && notifyError(msg))}>
+                      </Tap>
+                      <Tap onPress={() => speak(item.target, item.to).then((msg) => msg && notifyError(msg))}>
                         <Text style={s.speaker}>🔊</Text>
-                      </Pressable>
+                      </Tap>
                     </>
                   )}
                 </View>
@@ -996,22 +1001,22 @@ function Main() {
       {selecting ? (
         <View style={s.selBar}>
           <Text style={[s.meta, { flex: 1 }]}>{t('c.selHint')}</Text>
-          <Pressable
+          <Tap
             style={[s.toolBtn, { paddingVertical: 10 }]}
             onPress={() => {
               setSelecting(false);
               setSelected(new Set());
             }}>
             <Text style={s.toolText}>{t('c.cancel')}</Text>
-          </Pressable>
-          <Pressable style={[s.smallBtn, { backgroundColor: '#DC2626' }, !selected.size && s.disabled]} disabled={!selected.size} onPress={deleteSelected}>
+          </Tap>
+          <Tap style={[s.smallBtn, { backgroundColor: '#DC2626' }, !selected.size && s.disabled]} disabled={!selected.size} onPress={deleteSelected}>
             <Text style={s.smallBtnText}>{t('c.delN', { n: selected.size })}</Text>
-          </Pressable>
+          </Tap>
         </View>
       ) : (
         <KeyboardAvoidingView behavior="padding">
           <View ref={tutRefs.input} collapsable={false} style={s.inputRow}>
-            <Pressable
+            <Tap
               accessibilityLabel={t('t.dirHint')}
               style={s.dirBtn}
               onPress={() => {
@@ -1021,21 +1026,21 @@ function Main() {
               <Text style={s.dirText}>
                 {t(`short.${langA}`)}→{t(`short.${langB}`)}
               </Text>
-            </Pressable>
+            </Tap>
             <TextInput style={s.input} value={input} onChangeText={setInput} placeholder={t('t.placeholder', { lang: langName(langA) })} multiline />
-            <Pressable style={[s.smallBtn, busy && s.disabled]} disabled={busy} onPress={onTranslateText}>
+            <Tap style={[s.smallBtn, busy && s.disabled]} disabled={busy} onPress={onTranslateText}>
               <Text style={s.smallBtnText}>{t('t.translate')}</Text>
-            </Pressable>
+            </Tap>
           </View>
           <View ref={tutRefs.mic} collapsable={false} style={s.micRow}>
             {[langA, langB].map((l) => (
-              <Pressable
+              <Tap
                 key={l}
                 disabled={(busy || (recFor !== null && recFor !== l)) && recFor !== l}
                 onPress={() => onMicPress(l)}
                 style={[s.mic, recFor === l && s.micOn, busy && recFor !== l && s.disabled]}>
                 <Text style={s.micText}>{recFor === l ? t('t.stop') : `🎤 ${langName(l)}`}</Text>
-              </Pressable>
+              </Tap>
             ))}
           </View>
           {(busy || recFor) && (
@@ -1067,14 +1072,14 @@ function Main() {
               </Text>
               <Text style={s.tutText}>{t(tutCur.key)}</Text>
               <View style={[s.row, { marginTop: 12 }]}>
-                <Pressable onPress={endTutorial} style={{ paddingVertical: 8, flex: 1 }}>
+                <Tap onPress={endTutorial} style={{ paddingVertical: 8, flex: 1 }}>
                   <Text style={[s.meta, { fontSize: 14 }]}>{t('tut.skip')}</Text>
-                </Pressable>
-                <Pressable
+                </Tap>
+                <Tap
                   style={s.smallBtn}
                   onPress={() => (tutStep !== null && tutStep < TUT.length - 1 ? setTutStep(tutStep + 1) : endTutorial())}>
                   <Text style={s.smallBtnText}>{tutStep !== null && tutStep < TUT.length - 1 ? t('tut.next') : t('tut.done')}</Text>
-                </Pressable>
+                </Tap>
               </View>
             </View>
           )}
