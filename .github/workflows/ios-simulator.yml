@@ -17,7 +17,7 @@ concurrency:
 
 jobs:
   build:
-    runs-on: macos-15
+    runs-on: macos-26   # Expo SDK 58 / RN 0.88은 Xcode 26이 필요하다
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
@@ -25,6 +25,7 @@ jobs:
         with:
           node-version: 22
           cache: npm
+      - run: xcodebuild -version
       - run: npm ci
       - run: npx expo prebuild --platform ios
       - name: Build for iPhone Simulator (Release, no signing)
@@ -35,11 +36,17 @@ jobs:
           SCHEME="${WS%.xcworkspace}"
           xcodebuild -workspace "$WS" -scheme "$SCHEME" -configuration Release \
             -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
-            -derivedDataPath build ARCHS=arm64 ONLY_ACTIVE_ARCH=NO \
-            CODE_SIGNING_ALLOWED=NO build | tail -n 200
+            -derivedDataPath build CODE_SIGNING_ALLOWED=NO build > ../xcodebuild.log 2>&1 || { grep -n -B2 -A6 'error:' ../xcodebuild.log | head -n 150; tail -n 60 ../xcodebuild.log; exit 1; }
           APP=$(ls -d build/Build/Products/Release-iphonesimulator/*.app | head -1)
           echo "APP=$APP"
           ditto -c -k --sequesterRsrc --keepParent "$APP" ../offline-translator-ios-simulator.zip
+      - name: Keep the build log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: xcodebuild-log
+          path: xcodebuild.log
+          if-no-files-found: ignore
       - name: Upload to GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
