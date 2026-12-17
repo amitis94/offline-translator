@@ -1,5 +1,5 @@
-"""2단계: 선생 모델(Gemma 4 31B, vLLM의 OpenAI 호환 서버)로 번역하고, 역번역으로 검증 점수를 매긴다.
-data/sources.jsonl → data/pairs.jsonl {id, src, tgt, source, target, letter, back, rt_chrf}
+"""2단계: 선생 모델(Gemma 4 31B, vLLM의 OpenAI 호환 서버)로 번역하고, 역번역 chrF와 선생의 1~5점 채점으로 검증 점수를 매긴다.
+data/sources.jsonl → data/pairs.jsonl {id, src, tgt, source, target, letter, back, rt_chrf, judge}
 
   vllm serve google/gemma-4-31B-it --max-model-len 4096 &      # H100 80GB 1장
   python 02_translate.py --api http://localhost:8000/v1 --teacher google/gemma-4-31B-it
@@ -43,8 +43,25 @@ def ask(client, model, src, tgt, text, letter, temperature):
     return (r.choices[0].message.content or "").strip()
 
 
-def directions(row, rng):  # gemini/chunks.py 도 이 함수를 쓴다
+JUDGE = ("You are grading a {s}-to-{t} translation for a translation app used by Korean and Japanese pen pals.\n"
+         "Score 1-5: 5 = meaning exact and reads like a native speaker wrote it; 4 = correct, slightly stiff; "
+         "3 = minor meaning loss or clearly translationese; 2 = a meaning error, omission (e.g. a dropped line) or wrong politeness; "
+         "1 = wrong or not a translation.\n\nSource:\n{src}\n\nTranslation:\n{out}\n\nAnswer with the digit only.")
+
+
+def judge(client, model, s, t, src, out):
+    """선생 모델이 번역 품질을 1~5점으로 매긴다 (LLM-as-judge). 03_build.py --min-judge 로 거른다"""
+    from prompts import ENGLISH
+    r = client.chat.completions.create(model=model, temperature=0.0, max_tokens=4, messages=[
+        {"role": "user", "content": JUDGE.format(s=ENGLISH[s], t=ENGLISH[t], src=src, out=out)}])
+    d = (r.choices[0].message.content or "").strip()[:1]
+    return int(d) if d.isdigit() else None
+
+
+def directions(row, rng, langs=("ja", "ko", "en")):  # gemini/chunks.py 도 이 함수를 쓴다
     """원문 언어별로 어떤 방향을 만들지. 일→한이 핵심, 나머지는 기존 실력이 떨어지지 않게 섞는다"""
+    if "en" not in langs:  # v2: 한·일만
+        return {"ja": ["ko"], "ko": ["ja"]}.get(row["lang"], [])
     if row["lang"] == "ja":
         return ["ko"] + (["en"] if rng.random() < 0.1 and not row["letter"] else [])
     if row["lang"] == "ko":
@@ -60,6 +77,8 @@ def main():
     ap.add_argument("--out", default=str(DATA / "pairs.jsonl"))
     ap.add_argument("--gemini", action="store_true", help="Gemini API(OpenAI 호환 주소)용 설정")
     ap.add_argument("--no-back", action="store_true", help="역번역 검증을 건너뛴다 (API 호출 절반)")
+    ap.add_argument("--no-judge", action="store_true", help="선생 모델 품질 채점(1~5)을 건너뛴다")
+    ap.add_argument("--langs", default="ja,ko", help="만들 언어 (v1은 ja,ko,en)")
     ap.add_argument("--sources", nargs="+", default=[str(DATA / "sources.jsonl")],
                     help="원문 파일들 (번역 없는 편지: data/letters_untranslated.jsonl 추가)")
     a = ap.parse_args()
@@ -68,7 +87,7 @@ def main():
     client = OpenAI(base_url=a.api, api_key=os.environ.get("GEMINI_API_KEY") or os.environ.get("OPENAI_API_KEY") or "x")
     chrf = CHRF()
     rng = random.Random(7)
-    jobs = [(r, t) for f in a.sources for r in read_jsonl(f) for t in directions(r, rng)]
+    jobs = [(r, t) for f in a.sources for r in read_jsonl(f) for t in directions(r, rng, a.langs.split(","))]
     out_p = Path(a.out)
     done = {(x["id"], x["tgt"]) for x in read_jsonl(out_p)} if out_p.exists() else set()
     jobs = [j for j in jobs if (j[0]["id"], j[1]) not in done]
@@ -78,12 +97,15 @@ def main():
         try:
             out = ask(client, a.teacher, r["lang"], tgt, r["text"], r["letter"], 0.3)
             back = None if a.no_back else ask(client, a.teacher, tgt, r["lang"], out, r["letter"], 0.0)
+            score = None if a.no_judge or not out else judge(client, a.teacher, r["lang"], tgt, r["text"], out)
         except Exception as e:  # 서버 오류 한두 건은 건너뛴다
             print("skip", r["id"], e)
             return None
         row = {"id": r["id"], "src": r["lang"], "tgt": tgt, "source": r["text"], "target": out, "letter": r["letter"]}
         if back is not None:
             row.update(back=back, rt_chrf=round(chrf.sentence_score(back, [r["text"]]).score, 1))
+        if score is not None:
+            row["judge"] = score
         return row
 
     with open(out_p, "a", encoding="utf-8") as f, ThreadPoolExecutor(a.workers) as ex:

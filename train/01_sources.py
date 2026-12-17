@@ -3,14 +3,15 @@
   A. Tatoeba 문장 (CC-BY 2.0 FR, 상업적 사용 가능·출처 표기): 일본어 위주, 한국어·영어 일부
   B. 선생 모델이 쓴 일본어 편지·메신저 글 (앱이 약한 관용 표현·담화 표지·〜てしまう 등을 일부러 넣게 함)
 
-  python 01_sources.py --tatoeba-ja 9000 --tatoeba-ko 3000 --tatoeba-en 1500 \
-      --letters 1500 --api http://localhost:8000/v1 --teacher google/gemma-4-31B-it --exclude letter_ja.txt
+  v2 (한·일 증류, 약 6만 원문):
+  python 01_sources.py --reuse gemini.jsonl slang.reviewed.jsonl --exclude letter_ja.txt
+  python 01_sources.py ... --scale 0.02      # 소량 시험 (약 1,200 원문)
 """
 import argparse, os, bz2, io, random, re
 import requests
 from concurrent.futures import ThreadPoolExecutor
 from tqdm import tqdm
-from common import DATA, LeakGuard, eval_sentences, norm, write_jsonl
+from common import DATA, LeakGuard, eval_sentences, norm, read_jsonl, write_jsonl
 
 TATOEBA = "https://downloads.tatoeba.org/exports/per_language/{0}/{0}_sentences.tsv.bz2"
 CODES = {"ja": "jpn", "ko": "kor", "en": "eng"}
@@ -66,54 +67,98 @@ def wikipedia_ja(n, guard, rng):
     return out
 
 
-def write_letters(client, model, n, rng):
+KO_PHENOMENA = [
+    "그나저나 / 그러고 보니 / 아무튼 같은 화제 전환", "엊그제까지만 해도 / 요즘 들어 같은 시간 표현", "~해 버렸어요 / 나도 모르게",
+    "~거든요 / ~잖아요 / ~더라고요 같은 문장 끝 말맛", "~해 주다 / ~해 드리다 같은 주고받기 표현", "ㅋㅋ·ㅎㅎ·이모티콘을 쓴 농담",
+    "감사·사과·근황 전하기", "덕질·콘서트·여행 이야기", "~씨 / ~님 호칭", "존댓말 질문 (~있으세요? / ~어떠세요?)",
+]
+KO_TOPICS = ["일본인 펜팔에게 근황 전하기", "일본 여행 추억", "좋아하는 가수 콘서트 후기", "요즘 일과 건강", "계절 인사",
+             "선물에 대한 감사", "취미(요리·게임·음악)", "가족이나 반려동물 이야기", "공부 중인 일본어 이야기", "친구와 카톡 대화",
+             "오랜만에 연락하는 친구에게", "한국 음식과 축제 소개"]
+# 앱은 편지를 문단 단위로 번역한다. v1 데이터가 전부 한 줄이라 여러 줄 문단의 첫 줄을 빠뜨리는 문제가 있었으므로
+# 메신저 글은 한 문장마다 줄을 바꾸게 해서 줄바꿈이 있는 문단을 일부러 많이 만든다.
+LAYOUT_JA = ["段落は空行で区切る", "段落は空行で区切る", "LINEのように1〜2文ごとに改行し、話題が変わるところで空行を入れる"]
+LAYOUT_KO = ["문단은 빈 줄로 나눈다", "문단은 빈 줄로 나눈다", "카톡처럼 한두 문장마다 줄을 바꾸고, 화제가 바뀌면 빈 줄을 넣는다"]
+
+
+def write_letters(client, model, n, rng, lang="ja"):
     def one(i):
-        r = random.Random(i)
-        ph = r.sample(PHENOMENA, 3)
-        prompt = (f"日本人が書く自然な{r.choice(['手紙', 'LINEのメッセージ', 'メール'])}を1つ書いてください。テーマ：{r.choice(TOPICS)}。"
-                  f"{r.choice(['です・ます調', 'です・ます調', 'くだけた友達口調'])}で、3〜6文の段落を1〜2つ。"
-                  f"次の表現を自然に入れること：{'、'.join(ph)}。本文だけを出力し、説明や題名は書かないこと。")
+        r = random.Random(i if lang == "ja" else 10**6 + i)
+        if lang == "ko":
+            prompt = (f"한국 사람이 쓰는 자연스러운 {r.choice(['편지', '카톡 메시지', '이메일'])}를 하나 써 주세요. 주제: {r.choice(KO_TOPICS)}. "
+                      f"{r.choice(['해요체', '해요체', '친구끼리 반말'])}로, 3~6문장짜리 문단 1~3개. {r.choice(LAYOUT_KO)}. "
+                      f"다음 표현을 자연스럽게 넣을 것: {', '.join(r.sample(KO_PHENOMENA, 3))}. 본문만 쓰고 설명이나 제목은 쓰지 말 것.")
+        else:
+            prompt = (f"日本人が書く自然な{r.choice(['手紙', 'LINEのメッセージ', 'メール'])}を1つ書いてください。テーマ：{r.choice(TOPICS)}。"
+                      f"{r.choice(['です・ます調', 'です・ます調', 'くだけた友達口調'])}で、3〜6文の段落を1〜3つ。{r.choice(LAYOUT_JA)}。"
+                      f"次の表現を自然に入れること：{'、'.join(r.sample(PHENOMENA, 3))}。本文だけを出力し、説明や題名は書かないこと。")
         res = client.chat.completions.create(model=model, messages=[{"role": "user", "content": prompt}],
                                              temperature=1.0, top_p=0.95, max_tokens=600)
         return res.choices[0].message.content.strip()
 
     with ThreadPoolExecutor(32) as ex:
-        return [t for t in tqdm(ex.map(one, range(n)), total=n, desc="letters") if t]
+        return [t for t in tqdm(ex.map(one, range(n)), total=n, desc=f"letters-{lang}") if t]
+
+
+def reuse(paths, guard):
+    """v1 데이터(gemini.jsonl 등)의 원문만 다시 쓴다. 정답은 선생 모델이 새로 만든다 (Gemini 출력은 학습에 쓰지 않음)."""
+    out, seen = [], set()
+    for p in paths:
+        for r in read_jsonl(p):
+            if r["src"] not in ("ja", "ko") or guard.leaks(r["source"]) or norm(r["source"]) in seen:
+                continue
+            seen.add(norm(r["source"]))
+            out.append({"id": f"v1-{r['id']}", "lang": r["src"], "text": r["source"], "letter": r.get("style") == "letter"})
+    return out
 
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--tatoeba-ja", type=int, default=9000)
-    ap.add_argument("--tatoeba-ko", type=int, default=3000)
-    ap.add_argument("--tatoeba-en", type=int, default=1500)
-    ap.add_argument("--wiki-ja", type=int, default=0, help="일본어 위키백과 문장 수 (예: 4000)")
-    ap.add_argument("--letters", type=int, default=1500)
+    ap.add_argument("--reuse", nargs="*", default=[], help="원문만 다시 쓸 v1 데이터 (gemini.jsonl slang.reviewed.jsonl)")
+    ap.add_argument("--tatoeba-ja", type=int, default=9000, help="--reuse 와 겹치지 않는 새 문장 수")
+    ap.add_argument("--tatoeba-ko", type=int, default=5000)
+    ap.add_argument("--tatoeba-en", type=int, default=0, help="v2는 한·일만 (앱에서 영어를 뺐음)")
+    ap.add_argument("--wiki-ja", type=int, default=2000, help="일본어 위키백과 문장 수")
+    ap.add_argument("--letters", type=int, default=8000, help="선생이 쓰는 일본어 편지·LINE 글 수 (문단 약 2.5배)")
+    ap.add_argument("--letters-ko", type=int, default=3000, help="선생이 쓰는 한국어 편지·카톡 글 수")
+    ap.add_argument("--scale", type=float, default=1.0, help="소량 시험: 0.02 = 모든 수를 2%로")
     ap.add_argument("--api", default="http://localhost:8000/v1")
     ap.add_argument("--teacher", default="google/gemma-4-31B-it")
     ap.add_argument("--exclude", nargs="*", default=[], help="학습에서 뺄 평가용 원문 파일 (편지 원문 등)")
     a = ap.parse_args()
+    k = lambda n: int(round(n * a.scale))
     rng = random.Random(42)
     guard = LeakGuard(eval_sentences(a.exclude))
-    rows = []
-    for lang, n in (("ja", a.tatoeba_ja), ("ko", a.tatoeba_ko), ("en", a.tatoeba_en)):
+    rows = reuse(a.reuse, guard)
+    if a.scale < 1:
+        rows = random.Random(0).sample(rows, min(len(rows), k(len(rows))))
+    print("reused sources", len(rows))
+    have = {norm(r["text"]) for r in rows}
+
+    class GuardHave:  # 평가 문장 + 이미 넣은 원문을 함께 거른다
+        leaks = staticmethod(lambda t: guard.leaks(t) or norm(t) in have)
+    guard_have = GuardHave()
+    for lang, n in (("ja", k(a.tatoeba_ja)), ("ko", k(a.tatoeba_ko)), ("en", k(a.tatoeba_en))):
         if n:
-            for i, t in enumerate(tatoeba(lang, n, guard, rng)):
-                rows.append({"id": f"tat-{lang}-{i}", "lang": lang, "text": t, "letter": False})
-            print(lang, "tatoeba", sum(r["lang"] == lang for r in rows))
-    if a.wiki_ja:
-        for i, t in enumerate(wikipedia_ja(a.wiki_ja, guard, rng)):
-            rows.append({"id": f"wiki-ja-{i}", "lang": "ja", "text": t, "letter": False})
-        print("ja wikipedia", a.wiki_ja)
-    if a.letters:
+            for i, t in enumerate(tatoeba(lang, n, guard_have, rng)):
+                rows.append({"id": f"tat2-{lang}-{i}", "lang": lang, "text": t, "letter": False})
+            print(lang, "tatoeba", n)
+    if k(a.wiki_ja):
+        for i, t in enumerate(wikipedia_ja(k(a.wiki_ja), guard_have, rng)):
+            rows.append({"id": f"wiki2-ja-{i}", "lang": "ja", "text": t, "letter": False})
+        print("ja wikipedia", k(a.wiki_ja))
+    if k(a.letters) or k(a.letters_ko):
         from openai import OpenAI
-        client = OpenAI(base_url=a.api, api_key=os.environ.get("GEMINI_API_KEY") or os.environ.get("OPENAI_API_KEY") or "x")
-        k = 0
-        for t in write_letters(client, a.teacher, a.letters, rng):
-            for para in re.split(r"\n\s*\n", t):  # 앱처럼 문단 단위로 번역하므로 문단으로 자른다
-                if 10 <= len(para) <= 600 and not guard.leaks(para):
-                    rows.append({"id": f"gen-ja-{k}", "lang": "ja", "text": para.strip(), "letter": True})
-                    k += 1
-        print("generated paragraphs", k)
+        client = OpenAI(base_url=a.api, api_key=os.environ.get("OPENAI_API_KEY") or "x")
+        for lang, n in (("ja", k(a.letters)), ("ko", k(a.letters_ko))):
+            c = 0
+            for t in write_letters(client, a.teacher, n, rng, lang):
+                for para in re.split(r"\n\s*\n", t.strip()):  # 앱처럼 문단(빈 줄) 단위. 문단 안의 줄바꿈은 그대로 둔다
+                    para = "\n".join(x.rstrip() for x in para.strip().splitlines())
+                    if 10 <= len(para) <= 600 and not guard.leaks(para):
+                        rows.append({"id": f"gen-{lang}-{c}", "lang": lang, "text": para, "letter": True})
+                        c += 1
+            print(lang, "generated paragraphs", c, "multi-line", sum("\n" in r["text"] for r in rows if r["id"].startswith(f"gen-{lang}")))
     write_jsonl(DATA / "sources.jsonl", rows)
     print("wrote", len(rows), DATA / "sources.jsonl")
 
