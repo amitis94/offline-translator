@@ -72,7 +72,7 @@ def committer(every=300):
 
 
 @app.function(image=gen_image, gpu="H100", timeout=8 * 3600, volumes={"/v2": vol}, secrets=[hf])
-def gen(files: dict, tag: str, scale: float, branch: str):
+def gen(files: dict, tag: str, scale: float, branch: str, source_args: str = ""):
     import subprocess, time, urllib.request
     checkout(branch)
     inp = put_inputs(files)
@@ -94,7 +94,10 @@ def gen(files: dict, tag: str, scale: float, branch: str):
     exclude = f"--exclude {inp}/letter_ja.txt" if (inp / "letter_ja.txt").exists() else ""
     reuse = " ".join(str(inp / f) for f in ("gemini.jsonl", "slang.reviewed.jsonl") if (inp / f).exists())
     if not (data / "sources.jsonl").exists():
-        sh(t + f"python 01_sources.py --reuse {reuse} --scale {scale} --teacher teacher {exclude}")
+        if source_args:  # 예: 여행 장면만 추가로 만들 때 "--travel 1300 --tatoeba-ja 0 ..."
+            sh(t + f"python 01_sources.py {source_args} --scale {scale} --teacher teacher {exclude}")
+        else:
+            sh(t + f"python 01_sources.py --reuse {reuse} --scale {scale} --teacher teacher {exclude}")
         vol.commit()
     t0 = time.time()
     sh(t + "python 02_translate.py --teacher teacher --workers 192")
@@ -104,16 +107,19 @@ def gen(files: dict, tag: str, scale: float, branch: str):
 
 
 @app.function(image=gen_image, cpu=4, memory=8192, timeout=3600, volumes={"/v2": vol})
-def build(files: dict, tag: str, min_rt: float, min_judge: int, branch: str):
+def build(files: dict, tag: str, min_rt: float, min_judge: int, branch: str, merge: str = ""):
     checkout(branch)
     inp = put_inputs(files)
     data = f"/v2/data/{tag}"
     exclude = f"--exclude {inp}/letter_ja.txt" if (inp / "letter_ja.txt").exists() else ""
-    sh(f"cd /root/ot/train && TRAIN_DATA={data} python 03_build.py --pairs {data}/pairs.jsonl "
+    pathlib.Path(data).mkdir(parents=True, exist_ok=True)
+    # --merge full,travel: 여러 gen 결과를 합쳐 새 tag 로 정제 (예: tag=full2)
+    pairs = " ".join(f"/v2/data/{m}/pairs.jsonl" for m in merge.split(",")) if merge else f"{data}/pairs.jsonl"
+    sh(f"cd /root/ot/train && TRAIN_DATA={data} python 03_build.py --pairs {pairs} "
        f"--min-rt {min_rt} --min-judge {min_judge} {exclude}")
     vol.commit()
     p = pathlib.Path(data)
-    return {n: (p / n).read_bytes() for n in ("filter_stats.json", "rejected_sample.jsonl", "sources.jsonl")} | \
+    return {n: (p / n).read_bytes() for n in ("filter_stats.json", "rejected_sample.jsonl") if (p / n).exists()} | \
         {"kept_sample.jsonl": b"".join((p / "kept.jsonl").read_bytes().splitlines(keepends=True)[:300])}
 
 
@@ -155,6 +161,7 @@ def export(tag: str, student: str, ckpt: str, branch: str):
 
 @app.local_entrypoint()
 def main(step: str, data_dir: str = ".", tag: str = "sample", scale: float = 1.0, student: str = "qwen35-2b",
+         source_args: str = "", merge: str = "",
          epochs: float = 2.0, extra: str = "", bench: bool = False, ckpt: str = "", min_rt: float = 35,
          min_judge: int = 4, branch: str = BRANCH):
     d = pathlib.Path(data_dir)
@@ -162,10 +169,10 @@ def main(step: str, data_dir: str = ".", tag: str = "sample", scale: float = 1.0
     print("올리는 파일:", sorted(files))
     out = d / f"v2-{tag}"
     if step == "gen":
-        gen.remote(files, tag, scale, branch)
+        gen.remote(files, tag, scale, branch, source_args)
     elif step == "build":
         out.mkdir(exist_ok=True)
-        for n, b in build.remote(files, tag, min_rt, min_judge, branch).items():
+        for n, b in build.remote(files, tag, min_rt, min_judge, branch, merge).items():
             (out / n).write_bytes(b)
         print((out / "filter_stats.json").read_text(encoding="utf-8"))
         print(f"샘플: {out.resolve()}")
