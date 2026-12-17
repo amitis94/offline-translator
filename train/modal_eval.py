@@ -16,7 +16,14 @@ BRANCH = "claude/project-thread-4wk5yg"
 BASE_URL = "https://huggingface.co/bartowski/google_gemma-4-E2B-it-GGUF/resolve/main/google_gemma-4-E2B-it-Q4_K_M.gguf"
 MODELS = {"base": "/out/base-Q4_K_M.gguf", "lora": "/out/gemma4-e2b-ko-lora-Q4_K_M.gguf",
           # v2 증류 학생 (modal_distill.py export 결과, 볼륨 distill-v2)
-          "qwen35-2b": "/v2/gguf/qwen35-2b-ko-ja-Q4_K_M.gguf", "gemma3-1b": "/v2/gguf/gemma3-1b-ko-ja-Q4_K_M.gguf"}
+          "qwen35-2b": "/v2/gguf/qwen35-2b-ko-ja-Q4_K_M.gguf", "gemma3-1b": "/v2/gguf/gemma3-1b-ko-ja-Q4_K_M.gguf",
+          "qwen35-2b-f16": "/v2/gguf/qwen35-2b-ko-ja-f16.gguf", "gemma3-1b-f16": "/v2/gguf/gemma3-1b-ko-ja-f16.gguf"}
+# 이름 끝에 -app 을 붙이면 v2 모델에도 앱 기본 프롬프트(예문·용어집 힌트)를 넣어 비교한다 (예: qwen35-2b-app)
+
+
+def path_env(model):
+    name = model.removesuffix("-line").removesuffix("-app")
+    return MODELS[name], ("EVAL_APP_PROMPT=1 " if model.endswith("-app") else "")
 SHARDS, CPUS = 12, 8
 SEEDS = (42, 7)
 
@@ -61,7 +68,8 @@ def travel(job):
     model, shard = job
     sh = prepare()
     out = f"/tmp/{model}-{shard}.jsonl"
-    sh(f"cd /root/ot && EVAL_THREADS={CPUS} node eval/dist/run.cjs --model {MODELS[model]} --out {out} "
+    path, env = path_env(model)
+    sh(f"cd /root/ot && {env}EVAL_THREADS={CPUS} node eval/dist/run.cjs --model {path} --out {out} "
        f"--shard {shard}/{SHARDS} --no-refine > /tmp/log.txt 2>&1 || (tail -30 /tmp/log.txt; exit 1)")
     return model, pathlib.Path(out).read_text(encoding="utf-8")
 
@@ -71,12 +79,12 @@ def letter(job):
     model, seed, src = job
     sh = prepare()
     pathlib.Path("/tmp/src.txt").write_text(src, encoding="utf-8")
-    path = MODELS[model.removesuffix("-line")]
+    path, env = path_env(model)
     if model.endswith("-line"):  # 파일 이름에 gemma가 없으면 앱이 문단 대신 줄 단위로 번역한다 (translator.ts paragraphMode)
         pathlib.Path("/tmp/m.gguf").unlink(missing_ok=True)
         pathlib.Path("/tmp/m.gguf").symlink_to(path)
         path = "/tmp/m.gguf"
-    sh(f"cd /root/ot && EVAL_SEED={seed} EVAL_THREADS={CPUS} node eval/dist/letter.cjs --model {path} "
+    sh(f"cd /root/ot && {env}EVAL_SEED={seed} EVAL_THREADS={CPUS} node eval/dist/letter.cjs --model {path} "
        f"--src /tmp/src.txt --out /tmp/out.txt")
     return model, seed, pathlib.Path("/tmp/out.txt").read_text(encoding="utf-8")
 
@@ -88,7 +96,7 @@ def score(results: dict) -> dict:
     for model in sorted(results):  # base 먼저 → lora 보고서에 base 대비 변화(괄호)가 붙는다
         p = pathlib.Path(f"/tmp/{model}.jsonl")
         p.write_text(results[model], encoding="utf-8")
-        base = "--baseline /tmp/rep-base/summary.json" if model != "base" else ""
+        base = "--baseline /tmp/rep-base/summary.json" if model != "base" and "base" in results else ""
         subprocess.run(f"python /root/ot/eval/score.py {p} --out /tmp/rep-{model} --title {model} {base}", shell=True, check=True)
         out[model] = {"report": pathlib.Path(f"/tmp/rep-{model}/report.md").read_text(encoding="utf-8"),
                       "summary": json.loads(pathlib.Path(f"/tmp/rep-{model}/summary.json").read_text(encoding="utf-8"))}

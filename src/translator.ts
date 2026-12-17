@@ -87,7 +87,7 @@ async function translateChunk(
             (opts.paragraph
               ? `\n\nThe whole paragraph this line belongs to (for context only; translate ONLY the user's line):\n${opts.paragraph}`
               : '') +
-            glossaryHints(src, from, to),
+            (trainedPromptOnly() ? '' : glossaryHints(src, from, to)),
         },
         // 장문: 앞 조각들의 원문·번역을 이전 대화 턴으로 넣어 문장이 자연스럽게 이어지게 한다
         ...(partOfLonger
@@ -95,7 +95,7 @@ async function translateChunk(
               { role: 'user', content: h.source },
               { role: 'assistant', content: h.target },
             ])
-          : opts.fewShot === false
+          : opts.fewShot === false || trainedPromptOnly()
             ? []
             : // 짧은 문장: 비슷한 정답 예문을 먼저 보여 준다 (few-shot)
               retrieveExamples(src, from, to).flatMap(([a, b]) => [
@@ -260,8 +260,13 @@ export function splitForTranslation(text: string): { piece: string; sep: string;
 // 큰 모델(Gemma 4 E2B)은 문단을 통째로 번역할 때 문장 흐름·말투가 더 자연스러웠다 (편지 60.4 → 62.0, 두 번 실행 평균).
 // 작은 모델(Qwen 1.7B)은 기존처럼 줄 단위로 번역한다.
 // LoRA 미세조정 모델은 여러 줄 문단을 한 번에 주면 첫 줄을 빼먹는 일이 있어 줄 단위로 보낸다
+// v2 증류 모델(파일 이름에 ko-ja)은 예문(few-shot)·용어집 힌트 없이 시스템 프롬프트만으로 학습했다.
+// 작은 모델은 학습 때와 다른 프롬프트에 약하므로 학습 때와 똑같이 보낸다 (EVAL_APP_PROMPT=1 이면 앱 기본 프롬프트로 비교)
+const distilled = () => /ko-ja/i.test(loadedPath);
+const trainedPromptOnly = () =>
+  distilled() && (globalThis as any).process?.env?.EVAL_APP_PROMPT !== '1';
 // v2 증류 모델(파일 이름에 ko-ja)은 여러 줄 문단을 줄 수를 맞춰 번역하도록 학습했으므로 문단 단위로 보낸다
-const paragraphMode = () => /ko-ja/i.test(loadedPath) || (/gemma/i.test(loadedPath) && !/lora/i.test(loadedPath));
+const paragraphMode = () => distilled() || (/gemma/i.test(loadedPath) && !/lora/i.test(loadedPath));
 const MAX_PARAGRAPH = 600;
 
 /** 빈 줄로 나뉜 문단 단위로 자른다. 너무 긴 문단은 줄 단위로 나눈다. */
