@@ -1,0 +1,56 @@
+name: iOS Simulator app
+
+# Mac의 Xcode iPhone 시뮬레이터에서 실행할 앱(.app)을 만든다. 서명이 필요 없어 애플 개발자 계정 없이 된다.
+# 실제 아이폰에는 설치할 수 없다 (실기기용은 서명이 필요).
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ios-simulator
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx expo prebuild --platform ios
+      - name: Build for iPhone Simulator (Release, no signing)
+        working-directory: ios
+        run: |
+          set -o pipefail
+          WS=$(ls -d *.xcworkspace | head -1)
+          SCHEME="${WS%.xcworkspace}"
+          xcodebuild -workspace "$WS" -scheme "$SCHEME" -configuration Release \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build ARCHS=arm64 ONLY_ACTIVE_ARCH=NO \
+            CODE_SIGNING_ALLOWED=NO build | tail -n 200
+          APP=$(ls -d build/Build/Products/Release-iphonesimulator/*.app | head -1)
+          echo "APP=$APP"
+          ditto -c -k --sequesterRsrc --keepParent "$APP" ../offline-translator-ios-simulator.zip
+      - name: Upload to GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            # 정식 버전: Android 워크플로가 만든 같은 태그 릴리스에 붙인다 (없으면 잠시 기다림)
+            for i in $(seq 1 60); do gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 && break; sleep 30; done
+            gh release upload "$GITHUB_REF_NAME" offline-translator-ios-simulator.zip --clobber
+          else
+            gh release create "ios-sim-${{ github.run_number }}" offline-translator-ios-simulator.zip \
+              --title "iOS 시뮬레이터 테스트 빌드 #${{ github.run_number }}" \
+              --notes "커밋 ${GITHUB_SHA::7} 기준. Mac의 Xcode iPhone 시뮬레이터 전용 (Apple Silicon Mac). 실제 아이폰에는 설치되지 않습니다." \
+              --prerelease --latest=false --target "$GITHUB_SHA"
+          fi
