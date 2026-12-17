@@ -40,34 +40,32 @@ Other requirements
 
 ### Example devices
 
-**Samsung Galaxy**
+**Samsung Galaxy** (all RAM figures from Samsung's official pages)
 
-| Model | RAM | Verdict |
-|---|---|---|
-| Galaxy S25 / S25+ / S25 Ultra | 12 GB (some Ultra 16 GB) | ✅ Recommended (developed and tested on S25 Ultra) |
-| Galaxy S24 Ultra | 12 GB | ✅ Recommended |
-| Galaxy S24 / S24+ | 8 GB / 12 GB | ⭕ / ✅ |
-| Galaxy S23 series | 8 GB (some Ultra 12 GB) | ⭕ Minimum |
-| Recent Galaxy Z Fold / Flip | 8–12 GB | Check the RAM of your model |
-| Galaxy A series | Mostly 4–8 GB | Only 8 GB models ⭕, lower ❌ |
+| Model | RAM | Verdict | Source |
+|---|---|---|---|
+| Galaxy S26 / S26+ | 12 GB | ✅ Recommended | [Samsung Newsroom](https://news.samsung.com/us/samsung-unveils-galaxy-s26-series-the-most-intuitive-galaxy-ai-phone-yet/) |
+| Galaxy S26 Ultra | 12 GB (16 GB on the 1 TB model) | ✅ Recommended | [Samsung Newsroom](https://news.samsung.com/us/samsung-unveils-galaxy-s26-series-the-most-intuitive-galaxy-ai-phone-yet/) |
+| Galaxy S25 / S25+ | 12 GB | ✅ Recommended | [Samsung Support](https://www.samsung.com/uk/support/mobile-devices/what-are-the-differences-between-the-galaxy-s25-ultra-s25-plus-and-s25/) |
+| Galaxy S25 Ultra | 12 GB (16 GB on the Korea Samsung.com-only 1 TB model) | ✅ Recommended (developed and tested on S25 Ultra) | [Samsung Support](https://www.samsung.com/uk/support/mobile-devices/what-are-the-differences-between-the-galaxy-s25-ultra-s25-plus-and-s25/), [Samsung Korea 16 GB model](https://org-sec-b2c.samsung.com/sec/smartphones/galaxy-s25-ultra-s938-16-cpo/SM-S938NAKVKOO) |
+| Galaxy S24 | 8 GB | ⭕ Minimum | [Samsung Support](https://www.samsung.com/us/support/answer/ANS10000756/) |
+| Galaxy S24+ / S24 Ultra | 12 GB | ✅ Recommended | [Samsung Support](https://www.samsung.com/us/support/answer/ANS10000756/) |
+| Galaxy S23 / S23+ | 8 GB | ⭕ Minimum | [Samsung Support](https://www.samsung.com/ae/support/mobile-devices/what-is-ram-memory-size-and-internal-memory-of-various-s23-series-variants/) |
+| Galaxy S23 Ultra | 8 GB on 256 GB, 12 GB on 512 GB / 1 TB | ⭕ / ✅ | [Samsung Support](https://www.samsung.com/ae/support/mobile-devices/what-is-ram-memory-size-and-internal-memory-of-various-s23-series-variants/) |
+| Galaxy Z Fold7 | 12 GB (16 GB on the 1 TB model) | ✅ Recommended | [Samsung Support](https://www.samsung.com/us/support/answer/ANS10006876/) |
+| Galaxy Z Flip7 | 12 GB | ✅ Recommended | [Samsung Support](https://www.samsung.com/us/support/answer/ANS10006876/) |
+| Galaxy Z Flip7 FE | 8 GB | ⭕ Minimum | [Samsung Support](https://www.samsung.com/us/support/answer/ANS10006876/) |
 
-RAM can differ within the same model (for example by storage size), so please check your own phone's RAM as shown below.
+Other models such as the Galaxy A series vary too much by model to list. Samsung also notes that memory options can vary by market and storage, so please check your own phone's RAM as shown below.
 
-**iPhone** (for reference; not yet released for real devices)
+**iPhone**
 
-| Model | RAM | Expected |
-|---|---|---|
-| iPhone 17 Pro / Pro Max / Air, iPhone 18 Pro / Pro Max | 12 GB | ✅ |
-| iPhone 15 Pro / Pro Max, all iPhone 16 models, iPhone 17 | 8 GB | △ |
-| iPhone 14 series, iPhone 15 / 15 Plus, iPhone 12 / 13 Pro | 6 GB | ❌ |
-| iPhone 12 / 13 (standard and mini), iPhone SE (3rd gen) | 4 GB | ❌ |
-
-On iPhone, each app has its own separate memory limit, so RAM size alone can't settle it. This table will be updated once it has been tested on real devices.
+Apple does not publish iPhone RAM in its official specs ([background](https://www.intego.com/mac-security-blog/how-much-ram-is-in-an-iphone-why-apple-doesnt-give-specs/)). Most iPhone RAM figures online come from pre-launch reports or teardowns, so this README doesn't list them. The iPhone version isn't released for real devices yet; supported models will be listed once it's tested on a real iPhone.
 
 ### How to check your phone's RAM
 - **Galaxy:** Settings → **Battery and device care** → **Memory** shows the total (for example 12 GB). Or check the **model name** under Settings → About phone and find it in the table above.
 - **Other Android phones:** Settings → About phone (menu names vary by manufacturer)
-- **iPhone:** RAM isn't shown in Settings. Look up the **model name** under Settings → General → About and find it in the table above.
+- **iPhone:** RAM isn't shown in Settings, and Apple doesn't publish it in its official specs.
 
 ---
 
@@ -128,7 +126,3 @@ On iPhone, each app has its own separate memory limit, so RAM size alone can't s
 The app's source code is [MIT](LICENSE). The models the app downloads follow their own licenses:
 Gemma 4 (Apache-2.0), Whisper (MIT). The inference engines llama.cpp and whisper.cpp are MIT.
 
-RAM sources: [iPhone RAM list (9to5Mac)](https://9to5mac.com/2023/11/18/iphone-ram-list/),
-[iPhone 16 (MacRumors)](https://www.macrumors.com/2024/09/09/all-iphone-16-models-have-8gb-ram/),
-[iPhone 17 (MacRumors)](https://www.macrumors.com/2025/09/09/iphone-17-pro-iphone-air-ram-amounts/),
-[iPhone 18 Pro (MacRumors)](https://macrumors.com/2026/09/09/iphone-18-pro-and-pro-max-ram/)

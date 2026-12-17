@@ -40,34 +40,32 @@
 
 ### 대표 기종 예시
 
-**삼성 갤럭시**
+**삼성 갤럭시** (RAM은 모두 삼성 공식 자료 기준)
 
-| 기종 | RAM | 판정 |
-|---|---|---|
-| 갤럭시 S25 / S25+ / S25 Ultra | 12GB (Ultra 일부 16GB) | ✅ 권장 (S25 Ultra에서 개발·테스트) |
-| 갤럭시 S24 Ultra | 12GB | ✅ 권장 |
-| 갤럭시 S24 / S24+ | 8GB / 12GB | ⭕ / ✅ |
-| 갤럭시 S23 시리즈 | 8GB (Ultra 일부 12GB) | ⭕ 최소 사양 |
-| 갤럭시 Z 폴드·플립 최근 모델 | 8~12GB | 모델별 RAM 확인 |
-| 갤럭시 A 시리즈 | 대부분 4~8GB | 8GB 모델만 ⭕, 그 아래는 ❌ |
+| 기종 | RAM | 판정 | 출처 |
+|---|---|---|---|
+| 갤럭시 S26 / S26+ | 12GB | ✅ 권장 | [삼성 뉴스룸](https://news.samsung.com/us/samsung-unveils-galaxy-s26-series-the-most-intuitive-galaxy-ai-phone-yet/) |
+| 갤럭시 S26 Ultra | 12GB (1TB 모델 16GB) | ✅ 권장 | [삼성 뉴스룸](https://news.samsung.com/us/samsung-unveils-galaxy-s26-series-the-most-intuitive-galaxy-ai-phone-yet/) |
+| 갤럭시 S25 / S25+ | 12GB | ✅ 권장 | [삼성 고객지원](https://www.samsung.com/uk/support/mobile-devices/what-are-the-differences-between-the-galaxy-s25-ultra-s25-plus-and-s25/) |
+| 갤럭시 S25 Ultra | 12GB (국내 삼성닷컴 전용 1TB 모델 16GB) | ✅ 권장 (S25 Ultra에서 개발·테스트) | [삼성 고객지원](https://www.samsung.com/uk/support/mobile-devices/what-are-the-differences-between-the-galaxy-s25-ultra-s25-plus-and-s25/), [삼성닷컴 16GB 모델](https://org-sec-b2c.samsung.com/sec/smartphones/galaxy-s25-ultra-s938-16-cpo/SM-S938NAKVKOO) |
+| 갤럭시 S24 | 8GB | ⭕ 최소 사양 | [삼성 고객지원](https://www.samsung.com/us/support/answer/ANS10000756/) |
+| 갤럭시 S24+ / S24 Ultra | 12GB | ✅ 권장 | [삼성 고객지원](https://www.samsung.com/us/support/answer/ANS10000756/) |
+| 갤럭시 S23 / S23+ | 8GB | ⭕ 최소 사양 | [삼성 고객지원](https://www.samsung.com/ae/support/mobile-devices/what-is-ram-memory-size-and-internal-memory-of-various-s23-series-variants/) |
+| 갤럭시 S23 Ultra | 256GB 모델 8GB, 512GB·1TB 모델 12GB | ⭕ / ✅ | [삼성 고객지원](https://www.samsung.com/ae/support/mobile-devices/what-is-ram-memory-size-and-internal-memory-of-various-s23-series-variants/) |
+| 갤럭시 Z 폴드7 | 12GB (1TB 모델 16GB) | ✅ 권장 | [삼성 고객지원](https://www.samsung.com/us/support/answer/ANS10006876/) |
+| 갤럭시 Z 플립7 | 12GB | ✅ 권장 | [삼성 고객지원](https://www.samsung.com/us/support/answer/ANS10006876/) |
+| 갤럭시 Z 플립7 FE | 8GB | ⭕ 최소 사양 | [삼성 고객지원](https://www.samsung.com/us/support/answer/ANS10006876/) |
 
-같은 기종이라도 저장 용량 등에 따라 RAM이 다를 수 있으니, 아래 방법으로 내 폰의 RAM을 직접 확인해 주세요.
+갤럭시 A 시리즈 등 다른 기종은 모델마다 RAM이 달라 표에 넣지 않았어요. 삼성도 RAM 구성이 나라·저장 용량에 따라 다를 수 있다고 밝히고 있으니, 아래 방법으로 내 폰의 RAM을 직접 확인해 주세요.
 
-**아이폰** (참고용, 아직 실기기 배포 전)
+**아이폰**
 
-| 기종 | RAM | 예상 |
-|---|---|---|
-| iPhone 17 Pro / Pro Max / Air, iPhone 18 Pro / Pro Max | 12GB | ✅ |
-| iPhone 15 Pro / Pro Max, iPhone 16 시리즈 전체, iPhone 17 | 8GB | △ |
-| iPhone 14 시리즈, iPhone 15 / 15 Plus, iPhone 12·13 Pro | 6GB | ❌ |
-| iPhone 12 / 13 (기본·mini), iPhone SE 3세대 | 4GB | ❌ |
-
-아이폰은 앱 하나가 쓸 수 있는 메모리에 따로 한도가 있어서, RAM 크기만으로는 판단이 어렵습니다. 실제 기기에서 확인되면 이 표를 고치겠습니다.
+애플은 아이폰의 RAM 용량을 공식 사양에 공개하지 않습니다 ([참고](https://www.intego.com/mac-security-blog/how-much-ram-is-in-an-iphone-why-apple-doesnt-give-specs/)). 인터넷에 도는 아이폰 RAM 수치는 대부분 출시 전 보도나 분해 결과라서 이 README에는 싣지 않았어요. 아이폰용은 아직 실기기 배포 전이고, 실제 아이폰에서 확인되면 지원 기종을 적겠습니다.
 
 ### 내 폰의 RAM 확인하는 법
 - **갤럭시:** 설정 → **배터리 및 디바이스 케어** → **메모리**에서 전체 용량(예: 12GB)을 볼 수 있어요. 또는 설정 → 휴대전화 정보에서 **모델 이름**을 보고 위 표에서 찾아 주세요.
 - **다른 안드로이드:** 설정 → 휴대전화 정보 (제조사마다 메뉴 이름이 조금 다름)
-- **아이폰:** RAM은 설정에 나오지 않습니다. 설정 → 일반 → 정보 → **모델 이름**을 보고 위 표에서 찾아 주세요.
+- **아이폰:** RAM은 설정에 나오지 않고, 애플도 공식 사양에 밝히지 않습니다.
 
 ---
 
@@ -128,7 +126,3 @@
 앱 소스 코드는 [MIT](LICENSE)입니다. 앱이 내려받는 모델은 각자의 라이선스를 따릅니다:
 Gemma 4 (Apache-2.0), Whisper (MIT). 추론 엔진 llama.cpp·whisper.cpp는 MIT입니다.
 
-기종별 RAM 출처: [iPhone RAM 목록 (9to5Mac)](https://9to5mac.com/2023/11/18/iphone-ram-list/),
-[iPhone 16 (MacRumors)](https://www.macrumors.com/2024/09/09/all-iphone-16-models-have-8gb-ram/),
-[iPhone 17 (MacRumors)](https://www.macrumors.com/2025/09/09/iphone-17-pro-iphone-air-ram-amounts/),
-[iPhone 18 Pro (MacRumors)](https://macrumors.com/2026/09/09/iphone-18-pro-and-pro-max-ram/)
