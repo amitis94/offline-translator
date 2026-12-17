@@ -27,45 +27,42 @@ It was made for talking face to face with a friend or exchanging letters, and it
 The translation model runs directly on the phone, so you need a phone with **plenty of memory (RAM)**.
 While translating, the app uses **about 5 GB** of memory (measured on a Galaxy S25 Ultra).
 
-| Memory (RAM) | Android | iPhone |
-|---|---|---|
-| **12 GB or more** | ✅ Recommended. Runs comfortably | ✅ Expected to work (not yet tested on a real device) |
-| **8 GB** | ⭕ Minimum. Close other apps before use | △ May work (untested) |
-| **6 GB or less** | ❌ The translation model is likely to crash | ❌ Unlikely |
+| Memory (RAM) | Android |
+|---|---|
+| **12 GB or more** | ✅ Recommended. Runs comfortably |
+| **8 GB** | ⭕ Minimum. Close other apps before use |
+| **6 GB or less** | ❌ The translation model is likely to crash |
 
 Other requirements
 - Free storage: **about 4 GB** (3.2 GB translation model + dictionary and voice data)
 - Android: Android 8.0 or later, 64-bit (arm64). Almost every phone from the last few years qualifies.
-- iPhone: for now **only the Android APK is released**. The iPhone version has only been checked in the Mac simulator; a real-device release is in preparation.
+- iPhone: not supported at the moment (Android only).
 
 ### Example devices
 
 **Samsung Galaxy** (all RAM figures from Samsung's official pages)
 
-| Model | RAM | Verdict | Source |
-|---|---|---|---|
-| Galaxy S26 / S26+ | 12 GB | ✅ Recommended | [Samsung Newsroom](https://news.samsung.com/us/samsung-unveils-galaxy-s26-series-the-most-intuitive-galaxy-ai-phone-yet/) |
-| Galaxy S26 Ultra | 12 GB (16 GB on the 1 TB model) | ✅ Recommended | [Samsung Newsroom](https://news.samsung.com/us/samsung-unveils-galaxy-s26-series-the-most-intuitive-galaxy-ai-phone-yet/) |
-| Galaxy S25 / S25+ | 12 GB | ✅ Recommended | [Samsung Support](https://www.samsung.com/uk/support/mobile-devices/what-are-the-differences-between-the-galaxy-s25-ultra-s25-plus-and-s25/) |
-| Galaxy S25 Ultra | 12 GB (16 GB on the Korea Samsung.com-only 1 TB model) | ✅ Recommended (developed and tested on S25 Ultra) | [Samsung Support](https://www.samsung.com/uk/support/mobile-devices/what-are-the-differences-between-the-galaxy-s25-ultra-s25-plus-and-s25/), [Samsung Korea 16 GB model](https://org-sec-b2c.samsung.com/sec/smartphones/galaxy-s25-ultra-s938-16-cpo/SM-S938NAKVKOO) |
-| Galaxy S24 | 8 GB | ⭕ Minimum | [Samsung Support](https://www.samsung.com/us/support/answer/ANS10000756/) |
-| Galaxy S24+ / S24 Ultra | 12 GB | ✅ Recommended | [Samsung Support](https://www.samsung.com/us/support/answer/ANS10000756/) |
-| Galaxy S23 / S23+ | 8 GB | ⭕ Minimum | [Samsung Support](https://www.samsung.com/ae/support/mobile-devices/what-is-ram-memory-size-and-internal-memory-of-various-s23-series-variants/) |
-| Galaxy S23 Ultra | 8 GB on 256 GB, 12 GB on 512 GB / 1 TB | ⭕ / ✅ | [Samsung Support](https://www.samsung.com/ae/support/mobile-devices/what-is-ram-memory-size-and-internal-memory-of-various-s23-series-variants/) |
-| Galaxy Z Fold7 | 12 GB (16 GB on the 1 TB model) | ✅ Recommended | [Samsung Support](https://www.samsung.com/us/support/answer/ANS10006876/) |
-| Galaxy Z Flip7 | 12 GB | ✅ Recommended | [Samsung Support](https://www.samsung.com/us/support/answer/ANS10006876/) |
-| Galaxy Z Flip7 FE | 8 GB | ⭕ Minimum | [Samsung Support](https://www.samsung.com/us/support/answer/ANS10006876/) |
+| Model | RAM | Verdict |
+|---|---|---|
+| Galaxy S26 / S26+ | 12 GB | ✅ Recommended |
+| Galaxy S26 Ultra | 12 GB (16 GB on the 1 TB model) | ✅ Recommended |
+| Galaxy S25 / S25+ | 12 GB | ✅ Recommended |
+| Galaxy S25 Ultra | 12 GB (16 GB on the Korea Samsung.com-only 1 TB model) | ✅ Recommended (developed and tested on S25 Ultra) |
+| Galaxy S24 | 8 GB | ⭕ Minimum |
+| Galaxy S24+ / S24 Ultra | 12 GB | ✅ Recommended |
+| Galaxy S23 / S23+ | 8 GB | ⭕ Minimum |
+| Galaxy S23 Ultra | 8 GB on 256 GB, 12 GB on 512 GB / 1 TB | ⭕ / ✅ |
+| Galaxy Z Fold7 | 12 GB (16 GB on the 1 TB model) | ✅ Recommended |
+| Galaxy Z Flip7 | 12 GB | ✅ Recommended |
+| Galaxy Z Flip7 FE | 8 GB | ⭕ Minimum |
+
+<sub>※ RAM figures above are from Samsung Support and Samsung Newsroom official specs.</sub>
 
 Other models such as the Galaxy A series vary too much by model to list. Samsung also notes that memory options can vary by market and storage, so please check your own phone's RAM as shown below.
-
-**iPhone**
-
-Apple does not publish iPhone RAM in its official specs ([background](https://www.intego.com/mac-security-blog/how-much-ram-is-in-an-iphone-why-apple-doesnt-give-specs/)). Most iPhone RAM figures online come from pre-launch reports or teardowns, so this README doesn't list them. The iPhone version isn't released for real devices yet; supported models will be listed once it's tested on a real iPhone.
 
 ### How to check your phone's RAM
 - **Galaxy:** Settings → **Battery and device care** → **Memory** shows the total (for example 12 GB). Or check the **model name** under Settings → About phone and find it in the table above.
 - **Other Android phones:** Settings → About phone (menu names vary by manufacturer)
-- **iPhone:** RAM isn't shown in Settings, and Apple doesn't publish it in its official specs.
 
 ---
 

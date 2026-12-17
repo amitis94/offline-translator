@@ -27,45 +27,42 @@
 번역 모델이 폰 안에서 직접 돌아가기 때문에 **메모리(RAM)가 넉넉한 폰**이 필요합니다.
 앱이 번역하는 동안 메모리를 **약 5GB** 씁니다 (갤럭시 S25 Ultra에서 측정).
 
-| 메모리(RAM) | 안드로이드 | 아이폰 |
-|---|---|---|
-| **12GB 이상** | ✅ 권장. 편하게 쓸 수 있어요 | ✅ 될 것으로 예상 (아직 실기기 미확인) |
-| **8GB** | ⭕ 최소 사양. 다른 앱을 닫고 쓰면 됩니다 | △ 될 수도 있음 (미확인) |
-| **6GB 이하** | ❌ 번역 모델이 꺼질 가능성이 높아요 | ❌ 어려움 |
+| 메모리(RAM) | 안드로이드 |
+|---|---|
+| **12GB 이상** | ✅ 권장. 편하게 쓸 수 있어요 |
+| **8GB** | ⭕ 최소 사양. 다른 앱을 닫고 쓰면 됩니다 |
+| **6GB 이하** | ❌ 번역 모델이 꺼질 가능성이 높아요 |
 
 그 밖의 조건
 - 저장 공간: **약 4GB** 여유 (번역 모델 3.2GB + 사전·음성 데이터)
 - 안드로이드: Android 8.0 이상, 64비트(arm64) 폰. 최근 몇 년 안에 나온 폰은 대부분 해당합니다.
-- 아이폰: 지금은 **안드로이드용 APK만 배포**합니다. 아이폰은 Mac 시뮬레이터에서만 동작을 확인했고, 실제 아이폰용 배포는 준비 중입니다.
+- 아이폰: 현재 지원하지 않습니다 (안드로이드 전용).
 
 ### 대표 기종 예시
 
 **삼성 갤럭시** (RAM은 모두 삼성 공식 자료 기준)
 
-| 기종 | RAM | 판정 | 출처 |
-|---|---|---|---|
-| 갤럭시 S26 / S26+ | 12GB | ✅ 권장 | [삼성 뉴스룸](https://news.samsung.com/us/samsung-unveils-galaxy-s26-series-the-most-intuitive-galaxy-ai-phone-yet/) |
-| 갤럭시 S26 Ultra | 12GB (1TB 모델 16GB) | ✅ 권장 | [삼성 뉴스룸](https://news.samsung.com/us/samsung-unveils-galaxy-s26-series-the-most-intuitive-galaxy-ai-phone-yet/) |
-| 갤럭시 S25 / S25+ | 12GB | ✅ 권장 | [삼성 고객지원](https://www.samsung.com/uk/support/mobile-devices/what-are-the-differences-between-the-galaxy-s25-ultra-s25-plus-and-s25/) |
-| 갤럭시 S25 Ultra | 12GB (국내 삼성닷컴 전용 1TB 모델 16GB) | ✅ 권장 (S25 Ultra에서 개발·테스트) | [삼성 고객지원](https://www.samsung.com/uk/support/mobile-devices/what-are-the-differences-between-the-galaxy-s25-ultra-s25-plus-and-s25/), [삼성닷컴 16GB 모델](https://org-sec-b2c.samsung.com/sec/smartphones/galaxy-s25-ultra-s938-16-cpo/SM-S938NAKVKOO) |
-| 갤럭시 S24 | 8GB | ⭕ 최소 사양 | [삼성 고객지원](https://www.samsung.com/us/support/answer/ANS10000756/) |
-| 갤럭시 S24+ / S24 Ultra | 12GB | ✅ 권장 | [삼성 고객지원](https://www.samsung.com/us/support/answer/ANS10000756/) |
-| 갤럭시 S23 / S23+ | 8GB | ⭕ 최소 사양 | [삼성 고객지원](https://www.samsung.com/ae/support/mobile-devices/what-is-ram-memory-size-and-internal-memory-of-various-s23-series-variants/) |
-| 갤럭시 S23 Ultra | 256GB 모델 8GB, 512GB·1TB 모델 12GB | ⭕ / ✅ | [삼성 고객지원](https://www.samsung.com/ae/support/mobile-devices/what-is-ram-memory-size-and-internal-memory-of-various-s23-series-variants/) |
-| 갤럭시 Z 폴드7 | 12GB (1TB 모델 16GB) | ✅ 권장 | [삼성 고객지원](https://www.samsung.com/us/support/answer/ANS10006876/) |
-| 갤럭시 Z 플립7 | 12GB | ✅ 권장 | [삼성 고객지원](https://www.samsung.com/us/support/answer/ANS10006876/) |
-| 갤럭시 Z 플립7 FE | 8GB | ⭕ 최소 사양 | [삼성 고객지원](https://www.samsung.com/us/support/answer/ANS10006876/) |
+| 기종 | RAM | 판정 |
+|---|---|---|
+| 갤럭시 S26 / S26+ | 12GB | ✅ 권장 |
+| 갤럭시 S26 Ultra | 12GB (1TB 모델 16GB) | ✅ 권장 |
+| 갤럭시 S25 / S25+ | 12GB | ✅ 권장 |
+| 갤럭시 S25 Ultra | 12GB (국내 삼성닷컴 전용 1TB 모델 16GB) | ✅ 권장 (S25 Ultra에서 개발·테스트) |
+| 갤럭시 S24 | 8GB | ⭕ 최소 사양 |
+| 갤럭시 S24+ / S24 Ultra | 12GB | ✅ 권장 |
+| 갤럭시 S23 / S23+ | 8GB | ⭕ 최소 사양 |
+| 갤럭시 S23 Ultra | 256GB 모델 8GB, 512GB·1TB 모델 12GB | ⭕ / ✅ |
+| 갤럭시 Z 폴드7 | 12GB (1TB 모델 16GB) | ✅ 권장 |
+| 갤럭시 Z 플립7 | 12GB | ✅ 권장 |
+| 갤럭시 Z 플립7 FE | 8GB | ⭕ 최소 사양 |
+
+<sub>※ 위 RAM 수치는 삼성 고객지원·삼성 뉴스룸의 공식 사양에서 확인했습니다.</sub>
 
 갤럭시 A 시리즈 등 다른 기종은 모델마다 RAM이 달라 표에 넣지 않았어요. 삼성도 RAM 구성이 나라·저장 용량에 따라 다를 수 있다고 밝히고 있으니, 아래 방법으로 내 폰의 RAM을 직접 확인해 주세요.
-
-**아이폰**
-
-애플은 아이폰의 RAM 용량을 공식 사양에 공개하지 않습니다 ([참고](https://www.intego.com/mac-security-blog/how-much-ram-is-in-an-iphone-why-apple-doesnt-give-specs/)). 인터넷에 도는 아이폰 RAM 수치는 대부분 출시 전 보도나 분해 결과라서 이 README에는 싣지 않았어요. 아이폰용은 아직 실기기 배포 전이고, 실제 아이폰에서 확인되면 지원 기종을 적겠습니다.
 
 ### 내 폰의 RAM 확인하는 법
 - **갤럭시:** 설정 → **배터리 및 디바이스 케어** → **메모리**에서 전체 용량(예: 12GB)을 볼 수 있어요. 또는 설정 → 휴대전화 정보에서 **모델 이름**을 보고 위 표에서 찾아 주세요.
 - **다른 안드로이드:** 설정 → 휴대전화 정보 (제조사마다 메뉴 이름이 조금 다름)
-- **아이폰:** RAM은 설정에 나오지 않고, 애플도 공식 사양에 밝히지 않습니다.
 
 ---
 

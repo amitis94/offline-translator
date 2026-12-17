@@ -27,45 +27,42 @@
 翻訳モデルがスマホの中で直接動くため、**メモリ(RAM)に余裕のあるスマホ**が必要です。
 翻訳中、アプリは**約5GB**のメモリを使います(Galaxy S25 Ultraで計測)。
 
-| メモリ(RAM) | Android | iPhone |
-|---|---|---|
-| **12GB以上** | ✅ 推奨。快適に使えます | ✅ 動く見込み(実機は未確認) |
-| **8GB** | ⭕ 最低条件。ほかのアプリを閉じて使ってください | △ 動く可能性あり(未確認) |
-| **6GB以下** | ❌ 翻訳モデルが落ちる可能性が高いです | ❌ 難しい |
+| メモリ(RAM) | Android |
+|---|---|
+| **12GB以上** | ✅ 推奨。快適に使えます |
+| **8GB** | ⭕ 最低条件。ほかのアプリを閉じて使ってください |
+| **6GB以下** | ❌ 翻訳モデルが落ちる可能性が高いです |
 
 そのほかの条件
 - 空き容量: **約4GB** (翻訳モデル3.2GB + 辞書・音声データ)
 - Android: Android 8.0以上、64ビット(arm64)のスマホ。ここ数年に発売された機種はほぼ該当します。
-- iPhone: 現在は**Android用APKのみ配布**しています。iPhoneはMacのシミュレーターでのみ動作を確認しており、実機向けの配布は準備中です。
+- iPhone: 現在は対応していません (Android専用)。
 
 ### 代表的な機種の例
 
 **Samsung Galaxy** (RAMはすべてSamsungの公式資料による)
 
-| 機種 | RAM | 判定 | 出典 |
-|---|---|---|---|
-| Galaxy S26 / S26+ | 12GB | ✅ 推奨 | [Samsung Newsroom](https://news.samsung.com/us/samsung-unveils-galaxy-s26-series-the-most-intuitive-galaxy-ai-phone-yet/) |
-| Galaxy S26 Ultra | 12GB (1TBモデルは16GB) | ✅ 推奨 | [Samsung Newsroom](https://news.samsung.com/us/samsung-unveils-galaxy-s26-series-the-most-intuitive-galaxy-ai-phone-yet/) |
-| Galaxy S25 / S25+ | 12GB | ✅ 推奨 | [Samsungサポート](https://www.samsung.com/uk/support/mobile-devices/what-are-the-differences-between-the-galaxy-s25-ultra-s25-plus-and-s25/) |
-| Galaxy S25 Ultra | 12GB (韓国Samsung.com限定の1TBモデルは16GB) | ✅ 推奨 (S25 Ultraで開発・テスト) | [Samsungサポート](https://www.samsung.com/uk/support/mobile-devices/what-are-the-differences-between-the-galaxy-s25-ultra-s25-plus-and-s25/)、[韓国Samsung.com 16GBモデル](https://org-sec-b2c.samsung.com/sec/smartphones/galaxy-s25-ultra-s938-16-cpo/SM-S938NAKVKOO) |
-| Galaxy S24 | 8GB | ⭕ 最低条件 | [Samsungサポート](https://www.samsung.com/us/support/answer/ANS10000756/) |
-| Galaxy S24+ / S24 Ultra | 12GB | ✅ 推奨 | [Samsungサポート](https://www.samsung.com/us/support/answer/ANS10000756/) |
-| Galaxy S23 / S23+ | 8GB | ⭕ 最低条件 | [Samsungサポート](https://www.samsung.com/ae/support/mobile-devices/what-is-ram-memory-size-and-internal-memory-of-various-s23-series-variants/) |
-| Galaxy S23 Ultra | 256GBモデル8GB、512GB・1TBモデル12GB | ⭕ / ✅ | [Samsungサポート](https://www.samsung.com/ae/support/mobile-devices/what-is-ram-memory-size-and-internal-memory-of-various-s23-series-variants/) |
-| Galaxy Z Fold7 | 12GB (1TBモデルは16GB) | ✅ 推奨 | [Samsungサポート](https://www.samsung.com/us/support/answer/ANS10006876/) |
-| Galaxy Z Flip7 | 12GB | ✅ 推奨 | [Samsungサポート](https://www.samsung.com/us/support/answer/ANS10006876/) |
-| Galaxy Z Flip7 FE | 8GB | ⭕ 最低条件 | [Samsungサポート](https://www.samsung.com/us/support/answer/ANS10006876/) |
+| 機種 | RAM | 判定 |
+|---|---|---|
+| Galaxy S26 / S26+ | 12GB | ✅ 推奨 |
+| Galaxy S26 Ultra | 12GB (1TBモデルは16GB) | ✅ 推奨 |
+| Galaxy S25 / S25+ | 12GB | ✅ 推奨 |
+| Galaxy S25 Ultra | 12GB (韓国Samsung.com限定の1TBモデルは16GB) | ✅ 推奨 (S25 Ultraで開発・テスト) |
+| Galaxy S24 | 8GB | ⭕ 最低条件 |
+| Galaxy S24+ / S24 Ultra | 12GB | ✅ 推奨 |
+| Galaxy S23 / S23+ | 8GB | ⭕ 最低条件 |
+| Galaxy S23 Ultra | 256GBモデル8GB、512GB・1TBモデル12GB | ⭕ / ✅ |
+| Galaxy Z Fold7 | 12GB (1TBモデルは16GB) | ✅ 推奨 |
+| Galaxy Z Flip7 | 12GB | ✅ 推奨 |
+| Galaxy Z Flip7 FE | 8GB | ⭕ 最低条件 |
+
+<sub>※ 上のRAMの数値は、Samsungサポート・Samsung Newsroomの公式スペックで確認しました。</sub>
 
 Galaxy Aシリーズなど他の機種はモデルごとにRAMが違うため、表には入れていません。SamsungもRAM構成は国や容量によって異なる場合があるとしているので、下の方法で自分のスマホのRAMを確認してください。
-
-**iPhone**
-
-AppleはiPhoneのRAM容量を公式スペックで公開していません ([参考](https://www.intego.com/mac-security-blog/how-much-ram-is-in-an-iphone-why-apple-doesnt-give-specs/))。ネットで見かけるiPhoneのRAMの数字は、多くが発売前の報道や分解結果なので、このREADMEには載せていません。iPhone版はまだ実機向けに配布しておらず、実機で確認できたら対応機種を記載します。
 
 ### 自分のスマホのRAMを確認する方法
 - **Galaxy:** 設定 → **バッテリーとデバイスケア** → **メモリ** で総容量(例: 12GB)を確認できます。または 設定 → 端末情報 で**モデル名**を見て上の表で探してください。
 - **ほかのAndroid:** 設定 → デバイス情報 (メーカーによってメニュー名が少し違います)
-- **iPhone:** RAMは設定に表示されず、Appleも公式スペックで公開していません。
 
 ---
 
