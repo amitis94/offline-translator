@@ -15,7 +15,21 @@ LEAK = re.compile(r"(translation|translate|번역|翻訳|note:|참고:|\*\*)", r
 # です/ます 원문을 반말로 옮긴 일→한 쌍: 앱 규칙(です/ます → 해요체)과 어긋나 존댓말이 무너지는 원인이 된다
 JA_POLITE = re.compile(r"(です|ます|ました|でした|ません|ください|でしょう|ましょう)[。？！?!」）\s]*$")
 KO_POLITE = re.compile(r"(요|니다|니까|세요|시오|죠)[.?!。~…\s\"')]*$")
-RATIO = {("ja", "ko"): (0.6, 2.0), ("ko", "ja"): (0.5, 1.7), ("ja", "en"): (1.0, 6.0),
+# 선생이 쓴 한국어 편지에 반말·존댓말이 한 문단에 섞인 경우가 있었다 (소량 시험 185문단 중 약 25개: "너는 요즘 어떻게 지내? 바쁘게 지내고 있으세요?")
+KO_SEG = re.compile(r"[.!?？！~…]+|ㅋ+|ㅎ+|ㅠ+|ㅜ+|\n")
+KO_PLAIN = re.compile(r"(어|아|야|지|냐|니|자|다|래|게|네|걸|거든|잖아|줘|까|군|구나|더라)$")
+KO_CONNECT = re.compile(r"(는데|은데|ㄴ데|고|서|면|지만|니까|더니|려고)$")
+# 한→일 번역에 남은 한글 웃음·울음 표시는 일본어 표기로 바꾼다 (그대로 두면 일본 친구가 못 읽고, script 기준에 걸려 좋은 편지 쌍이 빠졌다)
+JAMO_JA = [(re.compile(r"ㅋ{2,}"), "ｗｗ"), (re.compile(r"ㅎ{2,}"), "（笑）"), (re.compile(r"[ㅠㅜ]{2,}"), "（泣）")]
+
+
+def ko_mixed(text):
+    segs = [x.strip() for x in KO_SEG.split(text) if len(x.strip()) >= 4 and not KO_CONNECT.search(x.strip())]
+    pol = [bool(KO_POLITE.search(x)) for x in segs]
+    return any(pol) and any(KO_PLAIN.search(x) for x, q in zip(segs, pol) if not q)
+
+
+RATIO = {("ja", "ko"): (0.4, 2.0), ("ko", "ja"): (0.5, 2.2), ("ja", "en"): (1.0, 6.0),
          ("ko", "en"): (1.0, 6.0), ("en", "ko"): (0.15, 1.0), ("en", "ja"): (0.15, 1.0)}
 
 
@@ -24,6 +38,13 @@ def reject(p, min_rt, min_judge):
     s, t, out = p["src"], p["tgt"], p["target"]
     if not out:
         return "empty"
+    if s == "ko" and p.get("letter") and ko_mixed(p["source"]):
+        return "ko_source_politeness_mix"
+    if t == "ja" and HANGUL.search(out):
+        for pat, rep in JAMO_JA:
+            out = pat.sub(rep, out)
+        if out != p["target"]:
+            p["target"], p["repaired"] = out, "jamo_emoticon"
     if LEAK.search(out) and not LEAK.search(p["source"]):
         return "explanation"
     if t == "ko" and KANA_KANJI.search(out) or t == "ja" and HANGUL.search(out) \
@@ -31,6 +52,10 @@ def reject(p, min_rt, min_judge):
         return "script"
     if s == "ja" and t == "ko" and JA_POLITE.search(p["source"].strip()) and not KO_POLITE.search(out.strip()):
         return "politeness"
+    # 한 줄 원문을 선생이 문장마다 줄을 바꿔 번역한 경우는 다시 한 줄로 붙인다 (뜻은 맞는 경우가 대부분)
+    if "\n" not in p["source"].strip() and "\n" in out.strip():
+        out = p["target"] = ("" if t == "ja" else " ").join(x.strip() for x in out.strip().splitlines() if x.strip())
+        p["repaired"] = "joined_lines"
     # 여러 줄 문단은 줄 수가 같아야 한다 (v1의 "편지 첫 줄 누락"을 학습 데이터에서 막는다)
     if p["source"].strip().count("\n") != out.strip().count("\n"):
         return "line_count"
@@ -39,7 +64,11 @@ def reject(p, min_rt, min_judge):
     if not lo <= r <= hi:
         return "length_ratio"
     # 외부 정답에는 역번역·채점 점수가 없을 수 있다 (없으면 그 기준은 건너뛴다)
-    if p.get("rt_chrf", 100) < min_rt:
+    # 역번역 chrF는 말투만 달라도 크게 떨어진다 (소량 시험: 35 미만으로 빠진 188쌍 중 180쌍이 선생 채점 5점).
+    # 짧은 문장은 맞는 번역도 한 자릿수가 흔하다. 그래서 긴 글(30자 이상)에서 아주 낮을 때(15 미만)만 바로 빼고,
+    # min_rt 미만은 선생 채점이 5점이 아닐 때만 뺀다
+    rt = p.get("rt_chrf", 100)
+    if rt < 15 and len(norm(p["source"])) >= 30 or rt < min_rt and (p.get("judge") or 5) < 5:
         return "back_translation"
     if (p.get("judge") or 5) < min_judge:
         return "judge"

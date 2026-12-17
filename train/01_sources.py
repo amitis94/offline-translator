@@ -86,7 +86,7 @@ def write_letters(client, model, n, rng, lang="ja"):
         r = random.Random(i if lang == "ja" else 10**6 + i)
         if lang == "ko":
             prompt = (f"한국 사람이 쓰는 자연스러운 {r.choice(['편지', '카톡 메시지', '이메일'])}를 하나 써 주세요. 주제: {r.choice(KO_TOPICS)}. "
-                      f"{r.choice(['해요체', '해요체', '친구끼리 반말'])}로, 3~6문장짜리 문단 1~3개. {r.choice(LAYOUT_KO)}. "
+                      f"{r.choice(['해요체', '해요체', '친구끼리 반말'])}로, 3~6문장짜리 문단 1~3개. {r.choice(LAYOUT_KO)}. 한 글 안에서 반말과 존댓말을 섞지 말 것. "
                       f"다음 표현을 자연스럽게 넣을 것: {', '.join(r.sample(KO_PHENOMENA, 3))}. 본문만 쓰고 설명이나 제목은 쓰지 말 것.")
         else:
             prompt = (f"日本人が書く自然な{r.choice(['手紙', 'LINEのメッセージ', 'メール'])}を1つ書いてください。テーマ：{r.choice(TOPICS)}。"
