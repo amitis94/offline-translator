@@ -48,7 +48,7 @@ def generate(model, tok, render, convs):
 
 
 def score(path):
-    model, tok = FastModel.from_pretrained(path, max_seq_length=2048, load_in_16bit=True)
+    model, tok = FastModel.from_pretrained(path, max_seq_length=2048, load_in_4bit=False, load_in_16bit=True)
     FastModel.for_inference(model)
     tok, render, _ = setup_template(a.model, tok)
     tok = getattr(tok, "tokenizer", tok)  # 프로세서면 안쪽 토크나이저

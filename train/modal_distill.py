@@ -6,6 +6,7 @@ PC에서 (C:\\lora 에 gemini.jsonl, slang.reviewed.jsonl, letter_ja.txt, letter
   modal run --detach train/modal_distill.py --step gen --data-dir C:\\lora --tag full           # ③ 본 생성 (H100 3~4시간, 창 닫아도 계속)
   modal run train/modal_distill.py --step build --data-dir C:\\lora --tag full
   modal run --detach train/modal_distill.py --step train --data-dir C:\\lora --tag full --student qwen35-2b   # ④ 학습 + 체크포인트 채점
+  modal run train/modal_distill.py --step eval --data-dir C:\\lora --tag full --student qwen35-2b  # 채점만 다시 (학습 X)
   modal run train/modal_distill.py --step export --tag full --student qwen35-2b --ckpt checkpoint-3000      # ⑤ 고른 체크포인트 → GGUF
   modal volume get distill-v2 gguf/qwen35-2b-ko-ja-Q4_K_M.gguf .
 
@@ -117,7 +118,7 @@ def build(files: dict, tag: str, min_rt: float, min_judge: int, branch: str):
 
 
 @app.function(image=train_image, gpu="A100-80GB", memory=65536, timeout=6 * 3600, volumes={"/v2": vol}, secrets=[hf])
-def train(files: dict, tag: str, student: str, epochs: float, extra: str, bench: bool, branch: str):
+def train(files: dict, tag: str, student: str, epochs: float, extra: str, bench: bool, branch: str, eval_only: bool = False):
     checkout(branch)
     inp = put_inputs(files)
     model, args = STUDENTS[student]
@@ -127,8 +128,9 @@ def train(files: dict, tag: str, student: str, epochs: float, extra: str, bench:
     if bench:
         sh(t + f"python 04_train.py --model {model} {args} {extra} --bench --out /root/out || true")
         return {}
-    sh(t + f"python 04_train.py --model {model} {args} {extra} --epochs {epochs} --save-steps 500 --no-merge --out {run}")
-    vol.commit()
+    if not eval_only:
+        sh(t + f"python 04_train.py --model {model} {args} {extra} --epochs {epochs} --save-steps 500 --no-merge --out {run}")
+        vol.commit()
     letter = f"--letter-src {inp}/letter_ja.txt --letter-ref {inp}/letter_ref_ko.txt" if (inp / "letter_ref_ko.txt").exists() else ""
     sh(t + f"python 06_ckpt_eval.py --model {model} --ckpts {run}/ckpt --include-base {letter} --out {run}/ckpt_scores.json")
     vol.commit()
@@ -167,9 +169,9 @@ def main(step: str, data_dir: str = ".", tag: str = "sample", scale: float = 1.0
             (out / n).write_bytes(b)
         print((out / "filter_stats.json").read_text(encoding="utf-8"))
         print(f"샘플: {out.resolve()}")
-    elif step == "train":
+    elif step in ("train", "eval"):  # eval: 학습은 건너뛰고 저장된 체크포인트만 채점
         out.mkdir(exist_ok=True)
-        for n, b in train.remote(files, tag, student, epochs, extra, bench, branch).items():
+        for n, b in train.remote(files, tag, student, epochs, extra, bench, branch, step == "eval").items():
             (out / f"{student}-{n}").write_bytes(b)
             print(b.decode("utf-8"))
     elif step == "export":
@@ -177,4 +179,4 @@ def main(step: str, data_dir: str = ".", tag: str = "sample", scale: float = 1.0
             raise SystemExit("--ckpt checkpoint-N 을 주세요 (train 단계 결과의 가장 좋은 체크포인트)")
         export.remote(tag, student, ckpt, branch)
     else:
-        raise SystemExit("--step 은 gen / build / train / export 중 하나")
+        raise SystemExit("--step 은 gen / build / train / eval / export 중 하나")
