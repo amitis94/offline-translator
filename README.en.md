@@ -15,6 +15,11 @@ It was made for talking face to face with a friend or exchanging letters, and it
 - Nothing you enter ever leaves the phone.
 - The app can be shown in 한국어 · 日本語 · English.
 
+| Your phone | What to download |
+|---|---|
+| **Android** (Galaxy etc.) | `offline-translator.apk` from [Releases](https://github.com/amitis94/offline-translator/releases/latest) → see [Install](#2-install-android) below |
+| **iPhone** | No install file yet (in preparation). It isn't on the App Store either. |
+
 ---
 
 ## 1. Will it run on my phone? (Requirements)
@@ -70,8 +75,11 @@ On iPhone, each app has its own separate memory limit, so RAM size alone can't s
 
 1. On your phone, open the **[Releases page](https://github.com/amitis94/offline-translator/releases/latest)**.
 2. Under the newest version at the top, tap `offline-translator.apk` to download it.
-3. Open the downloaded file. If you see an "unknown apps" warning, turn on **Settings → Allow from this source** and open it again.
+3. Open the downloaded file. Because the app doesn't come from a store, you'll see an **"unknown apps"** warning. Tap **Settings** in the warning, turn on **Allow from this source**, then go back.
+   - If it's blocked with no warning: Settings → Apps → (⋮ top right) Special access → **Install unknown apps** → allow the app you downloaded with (My Files or Chrome)
 4. Tap **Install**.
+   - If a "Play Protect" warning appears, tap **More details → Install anyway**. This app sends nothing over the internet.
+5. When it's installed, it's safer to turn **Allow from this source** back off in the same setting.
 
 > Releases marked "Pre-release" are test builds still in development. Most people should download the version marked **Latest**.
 
