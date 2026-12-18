@@ -91,7 +91,7 @@ async function translateChunk(
         },
         // 장문: 앞 조각들의 원문·번역을 이전 대화 턴으로 넣어 문장이 자연스럽게 이어지게 한다
         ...(partOfLonger
-          ? recent.flatMap((h) => [
+          ? (noLetterContext() ? [] : recent).flatMap((h) => [
               { role: 'user', content: h.source },
               { role: 'assistant', content: h.target },
             ])
@@ -265,6 +265,8 @@ export function splitForTranslation(text: string): { piece: string; sep: string;
 const distilled = () => /ko-ja/i.test(loadedPath);
 const trainedPromptOnly = () =>
   distilled() && (globalThis as any).process?.env?.EVAL_APP_PROMPT !== '1';
+// 장문에서 앞 문단을 이전 대화 턴으로 넣는 방식은 v2 학습 데이터에 없었다. 진단용: EVAL_NO_CTX=1 이면 증류 모델에 앞 문단 턴을 넣지 않는다
+const noLetterContext = () => distilled() && (globalThis as any).process?.env?.EVAL_NO_CTX === '1';
 // v2 증류 모델(파일 이름에 ko-ja)은 여러 줄 문단을 줄 수를 맞춰 번역하도록 학습했으므로 문단 단위로 보낸다
 const paragraphMode = () => distilled() || (/gemma/i.test(loadedPath) && !/lora/i.test(loadedPath));
 const MAX_PARAGRAPH = 600;

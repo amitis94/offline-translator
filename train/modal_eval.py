@@ -21,9 +21,13 @@ MODELS = {"base": "/out/base-Q4_K_M.gguf", "lora": "/out/gemma4-e2b-ko-lora-Q4_K
 # 이름 끝에 -app 을 붙이면 v2 모델에도 앱 기본 프롬프트(예문·용어집 힌트)를 넣어 비교한다 (예: qwen35-2b-app)
 
 
+# -noctx: 편지에서 앞 문단을 대화 턴으로 넣지 않는다 (v2 학습 형식과 같음)
+
+
 def path_env(model):
-    name = model.removesuffix("-line").removesuffix("-app")
-    return MODELS[name], ("EVAL_APP_PROMPT=1 " if model.endswith("-app") else "")
+    name = model.removesuffix("-line").removesuffix("-app").removesuffix("-noctx")
+    env = ("EVAL_APP_PROMPT=1 " if model.endswith("-app") else "") + ("EVAL_NO_CTX=1 " if model.endswith("-noctx") else "")
+    return MODELS[name], env
 SHARDS, CPUS = 12, 8
 SEEDS = (42, 7)
 
