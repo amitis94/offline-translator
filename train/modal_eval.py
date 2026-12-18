@@ -17,16 +17,17 @@ BASE_URL = "https://huggingface.co/bartowski/google_gemma-4-E2B-it-GGUF/resolve/
 MODELS = {"base": "/out/base-Q4_K_M.gguf", "lora": "/out/gemma4-e2b-ko-lora-Q4_K_M.gguf",
           # v2 증류 학생 (modal_distill.py export 결과, 볼륨 distill-v2)
           "qwen35-2b": "/v2/gguf/qwen35-2b-ko-ja-Q4_K_M.gguf", "gemma3-1b": "/v2/gguf/gemma3-1b-ko-ja-Q4_K_M.gguf",
-          "qwen35-2b-f16": "/v2/gguf/qwen35-2b-ko-ja-f16.gguf", "gemma3-1b-f16": "/v2/gguf/gemma3-1b-ko-ja-f16.gguf"}
+          "qwen35-2b-f16": "/v2/gguf/qwen35-2b-ko-ja-f16.gguf",
+          "qwen35-2b-ctx": "/v2/gguf/qwen35-2b-ctx-ko-ja-Q4_K_M.gguf", "gemma3-1b-f16": "/v2/gguf/gemma3-1b-ko-ja-f16.gguf"}
 # 이름 끝에 -app 을 붙이면 v2 모델에도 앱 기본 프롬프트(예문·용어집 힌트)를 넣어 비교한다 (예: qwen35-2b-app)
 
 
-# -noctx: 편지에서 앞 문단을 대화 턴으로 넣지 않는다 (v2 학습 형식과 같음)
+# -withctx: 편지에서 앞 문단을 대화 턴으로 강제로 넣는다 (v2 증류 모델 기본은 안 넣음)
 
 
 def path_env(model):
-    name = model.removesuffix("-line").removesuffix("-app").removesuffix("-noctx")
-    env = ("EVAL_APP_PROMPT=1 " if model.endswith("-app") else "") + ("EVAL_NO_CTX=1 " if model.endswith("-noctx") else "")
+    name = model.removesuffix("-line").removesuffix("-app").removesuffix("-withctx")
+    env = ("EVAL_APP_PROMPT=1 " if model.endswith("-app") else "") + ("EVAL_CTX=1 " if model.endswith("-withctx") else "")
     return MODELS[name], env
 SHARDS, CPUS = 12, 8
 SEEDS = (42, 7)

@@ -32,9 +32,10 @@ SHOTS = {
 EXTRA = {}  # --gemini: 생각(thinking) 토큰이 max_tokens를 다 써 버려 빈 답이 나오지 않게
 
 
-def ask(client, model, src, tgt, text, letter, temperature):
+def ask(client, model, src, tgt, text, letter, temperature, ctx=()):
     msgs = [{"role": "system", "content": system_prompt(src, tgt, text, letter)}]
-    for a, b in SHOTS.get((src, tgt), []):
+    # 편지의 두 번째 문단부터는 앱처럼 앞 문단(최대 2개)의 원문·번역을 이전 대화 턴으로 넣는다. 없으면 예시 문장
+    for a, b in (ctx or SHOTS.get((src, tgt), [])):
         msgs += [{"role": "user", "content": a}, {"role": "assistant", "content": b}]
     msgs.append({"role": "user", "content": text})
     r = client.chat.completions.create(model=model, messages=msgs, temperature=temperature, top_p=0.9,
@@ -92,10 +93,10 @@ def main():
     done = {(x["id"], x["tgt"]) for x in read_jsonl(out_p)} if out_p.exists() else set()
     jobs = [j for j in jobs if (j[0]["id"], j[1]) not in done]
 
-    def one(job):
+    def one(job, ctx=()):
         r, tgt = job
         try:
-            out = ask(client, a.teacher, r["lang"], tgt, r["text"], r["letter"], 0.3)
+            out = ask(client, a.teacher, r["lang"], tgt, r["text"], r["letter"], 0.3, ctx)
             back = None if a.no_back else ask(client, a.teacher, tgt, r["lang"], out, r["letter"], 0.0)
             score = None if a.no_judge or not out else judge(client, a.teacher, r["lang"], tgt, r["text"], out)
         except Exception as e:  # 서버 오류 한두 건은 건너뛴다
@@ -106,13 +107,47 @@ def main():
             row.update(back=back, rt_chrf=round(chrf.sentence_score(back, [r["text"]]).score, 1))
         if score is not None:
             row["judge"] = score
+        if ctx:
+            row["ctx"] = [list(x) for x in ctx]
         return row
 
+    # 문서(doc)가 있는 편지 문단은 문서마다 차례대로 번역한다 (앞 문단 번역을 다음 문단의 문맥으로)
+    prev = {(x["id"], x["tgt"]): x["target"] for x in read_jsonl(out_p)} if out_p.exists() else {}
+    groups, singles = {}, []
+    for r, tgt in jobs:
+        (groups.setdefault((r["doc"], tgt), []) if r.get("doc") else singles).append((r, tgt))
+
+    # 이미 끝난 문단이 있는 문서는 끝난 번역을 문맥으로 이어 쓴다
+    finished = {}
+    for f in a.sources:
+        for r in read_jsonl(f):
+            for t in directions(r, rng, a.langs.split(",")):
+                if r.get("doc") and (r["id"], t) in prev:
+                    finished.setdefault((r["doc"], t), []).append((r, t))
+    for key, items in groups.items():
+        groups[key] = (sorted(finished.get(key, []), key=lambda j: j[0]["para"]), items)
+
+    def doc_resume(pair):
+        done_items, items = pair
+        hist = [(r["text"], prev[(r["id"], t)]) for r, t in done_items]
+        items = sorted(items, key=lambda j: j[0]["para"])
+        res = []
+        for r, tgt in items:
+            row = one((r, tgt), tuple(hist[-2:]))
+            if row:
+                res.append(row)
+                hist.append((r["text"], row["target"]))
+        return res
+
     with open(out_p, "a", encoding="utf-8") as f, ThreadPoolExecutor(a.workers) as ex:
-        for res in tqdm(ex.map(one, jobs), total=len(jobs)):
+        for res in tqdm(ex.map(one, singles), total=len(singles), desc="sentences"):
             if res:
                 f.write(json.dumps(res, ensure_ascii=False) + "\n")
                 f.flush()
+        for rows in tqdm(ex.map(doc_resume, groups.values()), total=len(groups), desc="letters (with context)"):
+            for res in rows:
+                f.write(json.dumps(res, ensure_ascii=False) + "\n")
+            f.flush()
 
 
 if __name__ == "__main__":

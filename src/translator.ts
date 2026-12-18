@@ -265,8 +265,10 @@ export function splitForTranslation(text: string): { piece: string; sep: string;
 const distilled = () => /ko-ja/i.test(loadedPath);
 const trainedPromptOnly = () =>
   distilled() && (globalThis as any).process?.env?.EVAL_APP_PROMPT !== '1';
-// 장문에서 앞 문단을 이전 대화 턴으로 넣는 방식은 v2 학습 데이터에 없었다. 진단용: EVAL_NO_CTX=1 이면 증류 모델에 앞 문단 턴을 넣지 않는다
-const noLetterContext = () => distilled() && (globalThis as any).process?.env?.EVAL_NO_CTX === '1';
+// 장문에서 앞 문단을 이전 대화 턴으로 넣는 방식은 v2 1차 학습 데이터에 없었다. 넣으면 편지 chrF가 오히려 떨어져서(51.7 → 48.6)
+// 증류 모델에는 넣지 않는다. 문맥 포함 데이터로 학습한 모델(파일 이름에 ctx)만 넣는다. 평가용: EVAL_CTX=1 이면 강제로 넣는다
+const noLetterContext = () =>
+  distilled() && !/ctx/i.test(loadedPath) && (globalThis as any).process?.env?.EVAL_CTX !== '1';
 // v2 증류 모델(파일 이름에 ko-ja)은 여러 줄 문단을 줄 수를 맞춰 번역하도록 학습했으므로 문단 단위로 보낸다
 const paragraphMode = () => distilled() || (/gemma/i.test(loadedPath) && !/lora/i.test(loadedPath));
 const MAX_PARAGRAPH = 600;

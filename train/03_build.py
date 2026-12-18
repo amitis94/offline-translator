@@ -7,7 +7,7 @@
 역번역 chrF 낮음(뜻이 바뀐 번역), 선생 채점 낮음, 중복(정확히 같음 + MinHash 근사). 단계별 개수는 data/filter_stats.json
   v2: python 03_build.py --pairs data/pairs.jsonl --min-rt 35 --min-judge 4 --exclude letter_ja.txt
 """
-import argparse, json, random, re
+import argparse, json, random, re, zlib
 from common import DATA, HANGUL, KANA_KANJI, LeakGuard, eval_sentences, norm, read_jsonl, write_jsonl
 from prompts import system_prompt
 
@@ -156,15 +156,19 @@ def main():
     stats["by_direction"] = {"-".join(d): sum((p["src"], p["tgt"]) == d for p in keep) for d in sorted({(p['src'], p['tgt']) for p in keep})}
     stats["letter"] = sum(bool(p["letter"]) for p in keep)
     stats["multi_line"] = sum("\n" in p["source"].strip() for p in keep)
+    stats["with_context"] = sum(bool(p.get("ctx")) for p in keep)
     random.Random(1).shuffle(keep)
     # 검증 세트는 한 번만 들어간 원본에서 고르고, 반복으로 넣은 사본은 학습에서도 뺀다
     key = lambda p: (p["src"], p["tgt"], norm(p["source"]))
     val_keys = {key(p) for p in keep if p.get("rep", 0) == 0}
     val_keys = set(list(dict.fromkeys(key(p) for p in keep if key(p) in val_keys))[:a.val])
-    msg = lambda p: {"messages": [
-        {"role": "system", "content": system_prompt(p["src"], p["tgt"], p["source"], p["letter"])},
-        {"role": "user", "content": p["source"]},
-        {"role": "assistant", "content": p["target"]}]}
+    def msg(p):
+        m = [{"role": "system", "content": system_prompt(p["src"], p["tgt"], p["source"], p["letter"])}]
+        # 문맥 포함 편지 문단: 앱처럼 앞 문단(최대 2개)을 이전 턴으로 넣는다. 4개 중 1개는 문맥 없이 (첫 문단·짧은 글 대비)
+        if p.get("ctx") and zlib.crc32(p["id"].encode()) % 4:
+            for a, b in p["ctx"]:
+                m += [{"role": "user", "content": a}, {"role": "assistant", "content": b}]
+        return {"messages": m + [{"role": "user", "content": p["source"]}, {"role": "assistant", "content": p["target"]}]}
     val = [msg(p) for p in keep if key(p) in val_keys and p.get("rep", 0) == 0]
     train = [msg(p) for p in keep if key(p) not in val_keys]
     write_jsonl(DATA / "val.jsonl", val)

@@ -18,6 +18,7 @@ ap.add_argument("--ckpts", required=True, help="checkpoint-N 폴더들이 있는
 ap.add_argument("--include-base", action="store_true", help="학습 전 원본도 채점 (비교 기준)")
 ap.add_argument("--letter-src")
 ap.add_argument("--letter-ref")
+ap.add_argument("--letter-ctx", action="store_true", help="편지 문단을 앱처럼 앞 문단 2개를 문맥 턴으로 넣고 차례대로 번역")
 ap.add_argument("--n-val", type=int, default=300)
 ap.add_argument("--batch", type=int, default=32)
 ap.add_argument("--out", default="out/ckpt_scores.json")
@@ -63,9 +64,15 @@ def score(path):
     for d, (h, r) in by.items():
         res[f"val {d}"] = round(chrf.corpus_score(h, [r]).score, 1)
     if paras:
-        convs = [[{"role": "system", "content": system_prompt("ja", "ko", p, True)}, {"role": "user", "content": p}]
-                 for p in paras]
-        outs = generate(model, tok, render, convs)
+        sysm = lambda p: {"role": "system", "content": system_prompt("ja", "ko", p, True)}
+        if a.letter_ctx:
+            outs = []
+            for p in paras:
+                turns = [t for x, y in list(zip(paras, outs))[-2:] for t in
+                         ({"role": "user", "content": x}, {"role": "assistant", "content": y})]
+                outs += generate(model, tok, render, [[sysm(p), *turns, {"role": "user", "content": p}]])
+        else:
+            outs = generate(model, tok, render, [[sysm(p), {"role": "user", "content": p}] for p in paras])
         res["letter chrF"] = round(chrf.sentence_score("\n\n".join(outs), [ref_text]).score, 1)
         res["letter line mismatch"] = sum(p.count("\n") != o.count("\n") for p, o in zip(paras, outs))
     del model

@@ -126,7 +126,8 @@ def build(files: dict, tag: str, min_rt: float, min_judge: int, branch: str, mer
 
 
 @app.function(image=train_image, gpu="A100-80GB", memory=65536, timeout=6 * 3600, volumes={"/v2": vol}, secrets=[hf])
-def train(files: dict, tag: str, student: str, epochs: float, extra: str, bench: bool, branch: str, eval_only: bool = False):
+def train(files: dict, tag: str, student: str, epochs: float, extra: str, bench: bool, branch: str, eval_only: bool = False,
+          letter_ctx: bool = False):
     checkout(branch)
     inp = put_inputs(files)
     model, args = STUDENTS[student]
@@ -140,30 +141,32 @@ def train(files: dict, tag: str, student: str, epochs: float, extra: str, bench:
         sh(t + f"python 04_train.py --model {model} {args} {extra} --epochs {epochs} --save-steps 500 --no-merge --out {run}")
         vol.commit()
     letter = f"--letter-src {inp}/letter_ja.txt --letter-ref {inp}/letter_ref_ko.txt" if (inp / "letter_ref_ko.txt").exists() else ""
-    sh(t + f"python 06_ckpt_eval.py --model {model} --ckpts {run}/ckpt --include-base {letter} --out {run}/ckpt_scores.json")
+    ctx = "--letter-ctx" if letter_ctx else ""
+    sh(t + f"python 06_ckpt_eval.py --model {model} --ckpts {run}/ckpt --include-base {letter} {ctx} --out {run}/ckpt_scores.json")
     vol.commit()
     return {"ckpt_scores.json": pathlib.Path(f"{run}/ckpt_scores.json").read_bytes()}
 
 
 @app.function(image=train_image, gpu="A100-80GB", memory=65536, timeout=2 * 3600, volumes={"/v2": vol}, secrets=[hf])
-def export(tag: str, student: str, ckpt: str, branch: str):
+def export(tag: str, student: str, ckpt: str, branch: str, name: str = ""):
     checkout(branch)
     run = f"/v2/runs/{tag}-{student}"
     src = f"{run}/ckpt/{ckpt}"
-    gguf = f"/v2/gguf/{student}-ko-ja-Q4_K_M.gguf"
+    name = name or student  # 문맥 포함 학습 모델은 이름에 ctx 를 넣는다 (앱이 파일 이름으로 앞 문단 문맥을 켬)
+    gguf = f"/v2/gguf/{name}-ko-ja-Q4_K_M.gguf"
     pathlib.Path("/v2/gguf").mkdir(exist_ok=True)
     if pathlib.Path(src, "adapter_config.json").exists():  # LoRA → 16비트 병합
         sh(f"cd /root/ot/train && python merge_lora.py {src} /root/merged")
         src = "/root/merged"
     sh(f"cd /root && bash /root/ot/train/05_gguf.sh {src} /root/out.gguf && cp /root/out.gguf {gguf} "
-       f"&& cp /root/out-f16.gguf /v2/gguf/{student}-ko-ja-f16.gguf && ls -lh /v2/gguf")
+       f"&& cp /root/out-f16.gguf /v2/gguf/{name}-ko-ja-f16.gguf && ls -lh /v2/gguf")
     vol.commit()
-    print(f"\n완료: modal volume get distill-v2 gguf/{student}-ko-ja-Q4_K_M.gguf .")
+    print(f"\n완료: modal volume get distill-v2 gguf/{name}-ko-ja-Q4_K_M.gguf .")
 
 
 @app.local_entrypoint()
 def main(step: str, data_dir: str = ".", tag: str = "sample", scale: float = 1.0, student: str = "qwen35-2b",
-         source_args: str = "", merge: str = "", fix_lang: bool = False,
+         source_args: str = "", merge: str = "", fix_lang: bool = False, letter_ctx: bool = False, name: str = "",
          epochs: float = 2.0, extra: str = "", bench: bool = False, ckpt: str = "", min_rt: float = 35,
          min_judge: int = 4, branch: str = BRANCH):
     d = pathlib.Path(data_dir)
@@ -180,12 +183,12 @@ def main(step: str, data_dir: str = ".", tag: str = "sample", scale: float = 1.0
         print(f"샘플: {out.resolve()}")
     elif step in ("train", "eval"):  # eval: 학습은 건너뛰고 저장된 체크포인트만 채점
         out.mkdir(exist_ok=True)
-        for n, b in train.remote(files, tag, student, epochs, extra, bench, branch, step == "eval").items():
+        for n, b in train.remote(files, tag, student, epochs, extra, bench, branch, step == "eval", letter_ctx).items():
             (out / f"{student}-{n}").write_bytes(b)
             print(b.decode("utf-8"))
     elif step == "export":
         if not ckpt:
             raise SystemExit("--ckpt checkpoint-N 을 주세요 (train 단계 결과의 가장 좋은 체크포인트)")
-        export.remote(tag, student, ckpt, branch)
+        export.remote(tag, student, ckpt, branch, name)
     else:
         raise SystemExit("--step 은 gen / build / train / eval / export 중 하나")

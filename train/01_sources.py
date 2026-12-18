@@ -171,6 +171,7 @@ def main():
     ap.add_argument("--wiki-ja", type=int, default=2000, help="일본어 위키백과 문장 수")
     ap.add_argument("--letters", type=int, default=8000, help="선생이 쓰는 일본어 편지·LINE 글 수 (문단 약 2.5배)")
     ap.add_argument("--letters-ko", type=int, default=3000, help="선생이 쓰는 한국어 편지·카톡 글 수")
+    ap.add_argument("--doc-prefix", default="d", help="편지 문서 id 앞머리 (다른 gen 결과와 합칠 때 겹치지 않게)")
     ap.add_argument("--travel", type=int, default=0, help="여행 장면 발화 요청 수 (1회 = 약 10문장). 예: 1300")
     ap.add_argument("--scale", type=float, default=1.0, help="소량 시험: 0.02 = 모든 수를 2%로")
     ap.add_argument("--api", default="http://localhost:8000/v1")
@@ -203,11 +204,14 @@ def main():
         client = OpenAI(base_url=a.api, api_key=os.environ.get("OPENAI_API_KEY") or "x")
         for lang, n in (("ja", k(a.letters)), ("ko", k(a.letters_ko))):
             c = 0
-            for t in write_letters(client, a.teacher, n, rng, lang):
-                for para in re.split(r"\n\s*\n", t.strip()):  # 앱처럼 문단(빈 줄) 단위. 문단 안의 줄바꿈은 그대로 둔다
+            for di, t in enumerate(write_letters(client, a.teacher, n, rng, lang)):
+                # 앱처럼 문단(빈 줄) 단위. 문단 안의 줄바꿈은 그대로 둔다.
+                # doc·para 를 남겨서 02_translate.py 가 앞 문단을 문맥으로 넣고 차례대로 번역할 수 있게 한다
+                for pj, para in enumerate(re.split(r"\n\s*\n", t.strip())):
                     para = "\n".join(x.rstrip() for x in para.strip().splitlines())
                     if 10 <= len(para) <= 600 and not guard.leaks(para):
-                        rows.append({"id": f"gen-{lang}-{c}", "lang": lang, "text": para, "letter": True})
+                        rows.append({"id": f"gen-{lang}-{c}", "lang": lang, "text": para, "letter": True,
+                                     "doc": f"{a.doc_prefix}{lang}-{di}", "para": pj})
                         c += 1
             print(lang, "generated paragraphs", c, "multi-line", sum("\n" in r["text"] for r in rows if r["id"].startswith(f"gen-{lang}")))
     if k(a.travel):
