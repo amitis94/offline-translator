@@ -143,6 +143,13 @@ def write_travel(client, model, n, rng):
         return list(tqdm(ex.map(one, range(n)), total=n, desc="travel"))
 
 
+def script_lang(t):
+    """한글이 있으면 ko, 가나·한자만 있으면 ja, 둘 다 없거나 섞이면 None"""
+    from common import HANGUL, KANA_KANJI
+    h, j = bool(HANGUL.search(t)), bool(KANA_KANJI.search(t))
+    return "ko" if h and not j else "ja" if j and not h else None
+
+
 def reuse(paths, guard):
     """v1 데이터(gemini.jsonl 등)의 원문만 다시 쓴다. 정답은 선생 모델이 새로 만든다 (Gemini 출력은 학습에 쓰지 않음)."""
     out, seen = [], set()
@@ -207,8 +214,12 @@ def main():
         from openai import OpenAI
         client = OpenAI(base_url=a.api, api_key=os.environ.get("OPENAI_API_KEY") or "x")
         seen, c = set(), 0
-        for lang, lines in write_travel(client, a.teacher, k(a.travel), rng):
+        for _, lines in write_travel(client, a.teacher, k(a.travel), rng):
             for t in lines:
+                # 역할(요청 언어)이 아니라 실제 문자로 언어를 정한다: 일본어로 쓰라고 해도 한국어로 쓴 경우가 많았다 (full2: 약 3천 문장)
+                lang = script_lang(t)
+                if not lang:
+                    continue
                 if norm(t) not in seen and not guard.leaks(t):
                     seen.add(norm(t))
                     rows.append({"id": f"travel-{lang}-{c}", "lang": lang, "text": t, "letter": False})

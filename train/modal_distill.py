@@ -72,7 +72,7 @@ def committer(every=300):
 
 
 @app.function(image=gen_image, gpu="H100", timeout=8 * 3600, volumes={"/v2": vol}, secrets=[hf])
-def gen(files: dict, tag: str, scale: float, branch: str, source_args: str = ""):
+def gen(files: dict, tag: str, scale: float, branch: str, source_args: str = "", fix_lang: bool = False):
     import subprocess, time, urllib.request
     checkout(branch)
     inp = put_inputs(files)
@@ -99,6 +99,8 @@ def gen(files: dict, tag: str, scale: float, branch: str, source_args: str = "")
         else:
             sh(t + f"python 01_sources.py --reuse {reuse} --scale {scale} --teacher teacher {exclude}")
         vol.commit()
+    if fix_lang:  # 언어가 잘못 붙은 원문을 고쳐 새 방향으로 다시 번역 (끝난 번역은 건너뜀)
+        sh(t + "python fix_lang.py")
     t0 = time.time()
     sh(t + "python 02_translate.py --teacher teacher --workers 192")
     print(f"번역·역번역·채점 {(time.time() - t0) / 60:.0f}분")
@@ -161,7 +163,7 @@ def export(tag: str, student: str, ckpt: str, branch: str):
 
 @app.local_entrypoint()
 def main(step: str, data_dir: str = ".", tag: str = "sample", scale: float = 1.0, student: str = "qwen35-2b",
-         source_args: str = "", merge: str = "",
+         source_args: str = "", merge: str = "", fix_lang: bool = False,
          epochs: float = 2.0, extra: str = "", bench: bool = False, ckpt: str = "", min_rt: float = 35,
          min_judge: int = 4, branch: str = BRANCH):
     d = pathlib.Path(data_dir)
@@ -169,7 +171,7 @@ def main(step: str, data_dir: str = ".", tag: str = "sample", scale: float = 1.0
     print("올리는 파일:", sorted(files))
     out = d / f"v2-{tag}"
     if step == "gen":
-        gen.remote(files, tag, scale, branch, source_args)
+        gen.remote(files, tag, scale, branch, source_args, fix_lang)
     elif step == "build":
         out.mkdir(exist_ok=True)
         for n, b in build.remote(files, tag, min_rt, min_judge, branch, merge).items():

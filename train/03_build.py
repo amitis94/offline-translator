@@ -38,6 +38,9 @@ def reject(p, min_rt, min_judge):
     s, t, out = p["src"], p["tgt"], p["target"]
     if not out:
         return "empty"
+    # 원문 언어 표시가 실제 문자와 다르면 뺀다 (예: 한국어 원문을 ja로 표시 → 번역이 원문 복사가 됨)
+    if s == "ko" and not HANGUL.search(p["source"]) or s == "ja" and (HANGUL.search(p["source"]) or not KANA_KANJI.search(p["source"])):
+        return "source_language"
     if s == "ko" and p.get("letter") and ko_mixed(p["source"]):
         return "ko_source_politeness_mix"
     if t == "ja" and HANGUL.search(out):
